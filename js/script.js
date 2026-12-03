@@ -351,9 +351,8 @@ async function loadInitialData() {
     updateLoadMoreButton();
 
     try {
-        const [catalogCount, filteredCount, snap] = await Promise.all([
+        const [catalogCount, snap] = await Promise.all([
             getGamesCount("all"),
-            getGamesCount(consoleName),
             buildGamesQuery(consoleName).limit(PAGE_SIZE).get()
         ]);
 
@@ -368,7 +367,7 @@ async function loadInitialData() {
         lastVisibleDoc = snap.docs[snap.docs.length - 1] || null;
 
         catalogTotalCount = catalogCount;
-        activeTotalCount = filteredCount;
+        activeTotalCount = consoleName === "all" ? catalogCount : null;
 
         // Pagination mengikuti jumlah game pada filter aktif.
         if (activeTotalCount !== null) {

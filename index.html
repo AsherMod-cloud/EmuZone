@@ -20,7 +20,7 @@
 <meta name="twitter:image" content="https://emuzone.my.id/assets/image/og-image.png">
 
 <!-- Favicon utama (PNG) -->
-<link rel="icon" type="image/png" href="/assets/image/favicon.png">
+<link rel="icon" sizes="32x32" href="/assets/image/favicon-32x32.png">
 <!-- Favicon fallback (ICO) -->
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <!-- Apple Touch Icon (Buat kalau user Save to Home Screen di iPhone) -->
@@ -32,9 +32,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
 <!-- Firebase (compat build, gak butuh bundler) -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/feedback.css" />
@@ -176,12 +176,14 @@
   </svg>
 </button>
 
-<script src="js/firebase.js"></script>
-<script src="js/traffic.js"></script>
-<script src="js/emulator-config.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/script.js"></script>
-<script src="js/feedback.js"></script>
+<script defer src="js/firebase-app.js"></script>
+<script defer src="js/firebase-public.js"></script>
+<script defer src="js/firebase-admin.js"></script>
+<script defer src="js/traffic.js"></script>
+<script defer src="js/auth.js"></script>
+<script defer src="js/emulator-config.js"></script>
+<script defer src="js/script.js"></script>
+<script defer src="js/feedback.js"></script>
 
 </body>
 

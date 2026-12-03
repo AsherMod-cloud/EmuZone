@@ -7,7 +7,7 @@
 <meta name="description" content="Roadmap internal EmuZone.">
 
 <!-- Favicon utama (PNG) -->
-<link rel="icon" type="image/png" href="/assets/image/favicon.png">
+<link rel="icon" sizes="32x32" href="/assets/image/favicon-32x32.png">
 <!-- PWA Admin -->
 <link rel="manifest" href="/admin/manifest.json">
 <link rel="apple-touch-icon" href="/assets/image/android-chrome-192x192.png">
@@ -18,9 +18,9 @@
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <!-- ROOT FILES (Yang di luar folder admin) -->
 <link rel="stylesheet" href="/css/styles.css">
@@ -110,10 +110,12 @@
   </div>
 </div>
 
-<script src="/js/firebase.js"></script>
-<script src="/js/auth.js"></script>
-<script src="/js/error-modal.js"></script>   <!-- ⬅️ TAMBAH -->
-<script src="/admin/js/sidebar.js"></script>
-<script src="/admin/js/roadmap.js"></script>
+<script defer src="/js/firebase-app.js"></script>
+<script defer src="/js/firebase-public.js"></script>
+<script defer src="/js/firebase-admin.js"></script>
+<script defer src="/js/auth.js"></script>
+<script defer src="/js/error-modal.js"></script>   <!-- ⬅️ TAMBAH -->
+<script defer src="/admin/js/sidebar.js"></script>
+<script defer src="/admin/js/roadmap.js"></script>
 </body>
 </html>

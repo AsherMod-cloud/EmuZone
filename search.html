@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1c1b1f">
 
 <!-- Favicon utama (PNG) -->
-<link rel="icon" type="image/png" href="/assets/image/favicon.png">
+<link rel="icon" sizes="32x32" href="/assets/image/favicon-32x32.png">
 <!-- Favicon fallback (ICO) -->
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <!-- Apple Touch Icon (Buat kalau user Save to Home Screen di iPhone) -->
@@ -25,11 +25,8 @@
 <link rel="stylesheet" href="css/search.css">
 <link rel="stylesheet" href="css/feedback.css">
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
-<link rel="stylesheet" href="css/search.css">
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 
 <body>
@@ -96,9 +93,10 @@
     </div>
 </footer>
 
-<script src="js/firebase.js"></script>
-<script src="js/search.js"></script>
-<script src="js/feedback.js"></script>
+<script defer src="js/firebase-app.js"></script>
+<script defer src="js/firebase-public.js"></script>
+<script defer src="js/search.js"></script>
+<script defer src="js/feedback.js"></script>
 
 </body>
 </html>

@@ -9,6 +9,7 @@
     let searchRequestId = 0;
 
     const PAGE_SIZE = 20;
+    const MAX_SEARCH_RESULTS = 100;
 
     const form = document.getElementById("searchForm");
     const input = document.getElementById("searchInput");
@@ -195,13 +196,24 @@
         const field = candidateWord.length >= 2 ? "title_substrings" : "title_words";
         const fallbackField = field === "title_substrings" ? "title_words" : null;
 
-        const queries = [gamesRef.where(field, "array-contains", candidateWord).get()];
-        if (fallbackField) queries.push(gamesRef.where(fallbackField, "array-contains", candidateWord).get());
+        const primarySnapshot = await gamesRef
+            .where(field, "array-contains", candidateWord)
+            .limit(MAX_SEARCH_RESULTS)
+            .get();
+        let docs = primarySnapshot.docs;
 
-        const snapshots = await Promise.all(queries);
-        const byId = new Map();
-        snapshots.forEach(snap => snap.docs.forEach(doc => byId.set(doc.id, { id: doc.id, ...doc.data() })));
-        return [...byId.values()].filter(game => matchesAllWords(game, queryWords));
+        // Hanya cek indeks lama bila indeks substring belum menghasilkan kandidat.
+        if (!docs.length && fallbackField) {
+            const fallbackSnapshot = await gamesRef
+                .where(fallbackField, "array-contains", candidateWord)
+                .limit(MAX_SEARCH_RESULTS)
+                .get();
+            docs = fallbackSnapshot.docs;
+        }
+
+        return docs
+            .map(doc => ({ id: doc.id, ...doc.data() }))
+            .filter(game => matchesAllWords(game, queryWords));
     }
 
     async function runSearch(query) {
@@ -228,19 +240,20 @@
 
         try {
             const queryWords = tokenize(currentQuery);
+            const isDocumentId = /^[A-Za-z0-9_-]{20}$/.test(currentQuery);
+            const isExplicitSlug = currentQuery.includes("-") &&
+                /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(currentQuery);
 
-            // Prioritas: document ID, slug, lalu pencarian judul.
-            const idResults = await searchByDocumentId(currentQuery);
-            if (requestId !== searchRequestId) return;
+            // Pencarian judul langsung memakai satu indeks; ID/slug hanya untuk format eksplisit.
+            if (isDocumentId) {
+                searchGames = await searchByDocumentId(currentQuery);
+                if (requestId !== searchRequestId) return;
+            } else if (isExplicitSlug) {
+                searchGames = await searchBySlug(currentQuery.toLocaleLowerCase("id-ID"));
+                if (requestId !== searchRequestId) return;
+            }
 
-            const slugResults = idResults.length ? [] : await searchBySlug(currentQuery);
-            if (requestId !== searchRequestId) return;
-
-            if (idResults.length) {
-                searchGames = idResults;
-            } else if (slugResults.length) {
-                searchGames = slugResults;
-            } else {
+            if (!searchGames.length) {
                 searchGames = await searchByWords(queryWords);
             }
             if (requestId !== searchRequestId) return;

@@ -106,7 +106,7 @@ function buildShotThumbnails(g){
 
   return shots.map((url, i) => `
     <div class="shot-thumb" data-idx="${i}">
-      <img src="${url}" alt="${g.title} screenshot ${i + 1}" loading="lazy">
+      <img src="${url}" alt="${g.title} screenshot ${i + 1}" width="320" height="180" loading="lazy" decoding="async">
     </div>
   `).join("");
 }

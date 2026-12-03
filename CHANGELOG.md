@@ -1,3 +1,26 @@
+## 2026-12-01
+
+### Fixed — Phase 3 Stability
+- Removed the duplicate global `guardAdminPage` implementation from `js/error-modal.js`; admin authorization now has one canonical implementation in `js/auth.js`.
+- Added clear Firebase Compat dependency validation and idempotent initialization guards for the shared app, public Firestore layer, and admin Auth layer.
+- Restored `js/emulator-config.js` to the homepage dependency chain; `script.js` uses its search-index helpers (`generateTitleWords`, `generateTitleSubstrings`, and `buildGameSearchFields`).
+- Preserved the existing public/admin separation and deferred script order; Phase 4 features were not added.
+
+## 2026-11-29
+
+### Performance — Phase 3
+- Added `defer` to external scripts so HTML parsing can continue while scripts download; execution order remains unchanged.
+- Split Firebase initialization, public Firestore data, and admin authentication into separate files. The search page no longer downloads Firebase Auth; the login page no longer downloads Firestore.
+- Removed the editor's invalid, unused homepage script reference.
+- **Compat-to-modular review:** the uploaded archive contains no live catalog-size or browser timing data. Kept the compat SDK for now to avoid a broad query/auth rewrite without evidence that migration is necessary; record catalog size and bundle/network timings before choosing the migration scope.
+
+## 2026-11-27
+
+### Performance
+- **Homepage:** Mengurangi dua aggregation count menjadi satu count katalog; jumlah hasil filter memakai paginasi tanpa request count tambahan.
+- **Pencarian:** Menghindari lookup ID/slug untuk kueri judul biasa, memakai satu indeks utama, dan membatasi kandidat hingga 100 game. Indeks lama hanya dicoba bila indeks substring tidak menemukan kandidat.
+- **Dashboard:** Mengambil maksimal 100 game terbaru dengan urutan `createdAt`, memakai aggregation count untuk total dan tambahan mingguan, serta menghitung distribusi platform/status dari sampel terbaru.
+
 ## 2026-11-12
 
 ### Added

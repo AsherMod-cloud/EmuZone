@@ -46,6 +46,40 @@ function initDashboard(profile) {
   }
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  async function getGamesCount(dateAfter) {
+    const structuredQuery = { from: [{ collectionId: "games" }] };
+    if (dateAfter) {
+      structuredQuery.where = {
+        fieldFilter: {
+          field: { fieldPath: "createdAt" },
+          op: "GREATER_THAN",
+          value: { timestampValue: dateAfter.toISOString() }
+        }
+      };
+    }
+
+    const res = await fetch(
+      "https://firestore.googleapis.com/v1/projects/emulator-games-id-bf695" +
+        "/databases/(default)/documents:runAggregationQuery",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          structuredAggregationQuery: {
+            structuredQuery,
+            aggregations: [{ alias: "total", count: {} }]
+          }
+        })
+      }
+    );
+    if (!res.ok) throw new Error("Gagal menghitung koleksi game.");
+
+    const data = await res.json();
+    const raw = data[0]?.result?.aggregateFields?.total?.integerValue;
+    if (raw === undefined) throw new Error("Hasil hitungan game tidak tersedia.");
+    return parseInt(raw, 10);
+  }
+
 // ---------- TRAFFIC ----------
 async function loadTraffic() {
     trafficState = "loading";
@@ -180,13 +214,16 @@ async function loadTraffic() {
     $("statusList").innerHTML = `<div class="game-state" role="status">Memuat status game…</div>`;
     $("latestGames").innerHTML = `<li><small>Memuat game terbaru…</small></li>`;
     try {
-      const snap = await gamesRef.get();
+      const weekAgo = new Date(Date.now() - 7 * 86400000);
+      const [snap, totalGames, fresh] = await Promise.all([
+        gamesRef.orderBy("createdAt", "desc").limit(100).get(),
+        getGamesCount(),
+        getGamesCount(weekAgo)
+      ]);
       $("statusList").setAttribute("aria-busy", "false");
       const games = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      statState("stGames", "stGamesNew", "success", games.length, "Tidak ada tambahan minggu ini");
-      const weekAgo = Date.now() - 7 * 86400000;
-      const fresh = games.filter(g => (toDate(g.createdAt)?.getTime() || 0) > weekAgo).length;
-      $("stGamesNew").textContent = fresh ? `+${fresh} minggu ini` : "Tidak ada tambahan minggu ini";
+      statState("stGames", "stGamesNew", "success", totalGames, "Total koleksi");
+      $("stGamesNew").textContent = fresh ? `+${fmt(fresh)} minggu ini` : "Tidak ada tambahan minggu ini";
       if (fresh) $("stGamesNew").className = "up";
 
       const plat = {};
@@ -220,7 +257,7 @@ async function loadTraffic() {
           ? row(populated[0])
           : Object.entries(st).filter(([key, count]) => key !== "Unknown" || count > 0).map(row).join("");
 
-      const latest = games.filter(g => toDate(g.createdAt)).sort((a, b) => toDate(b.createdAt).getTime() - toDate(a.createdAt).getTime()).slice(0, 5);
+      const latest = games.slice(0, 5);
       $("latestGames").innerHTML = latest.map(g => {
         const title = esc(g.title || g.id);
         const platform = esc(g.platform || g.console || g.emulator || "Platform belum tersedia");
