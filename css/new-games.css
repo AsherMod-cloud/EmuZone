@@ -1,0 +1,333 @@
+.new-games-logo {
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.new-games-hero {
+  padding-bottom: 22px;
+}
+
+.new-games-hero h1 {
+  font-size: clamp(23px, 5vw, 38px);
+  margin-bottom: 14px;
+}
+
+.new-games-hero p {
+  margin-bottom: 18px;
+}
+
+.new-games-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--amber);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.new-games-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.new-games-filter {
+  max-width: 1100px;
+  margin: 0 auto 20px;
+  padding: 0 clamp(16px, 4vw, 48px);
+}
+
+.new-games-filter-label {
+  margin: 0 0 10px 2px;
+  color: var(--ink-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+}
+
+.new-games-filter .chip-row {
+  padding-left: 2px;
+}
+
+.new-games-date-filter {
+  margin-top: 18px;
+}
+
+.new-games-date-filter .new-games-filter-label {
+  display: block;
+  padding: 0;
+}
+
+.new-games-date-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.new-games-date-controls input[type="date"] {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg-raised);
+  color: var(--ink);
+  color-scheme: dark;
+  font: 12px 'JetBrains Mono', monospace;
+}
+
+
+.new-games-date-input {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.new-games-date-input input[type="date"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.new-games-date-input > span {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  transform: translateY(-50%);
+  color: var(--ink-dim);
+  font: 12px 'JetBrains Mono', monospace;
+  pointer-events: none;
+}
+
+.new-games-date-input.has-value > span {
+  display: none;
+}
+
+.new-games-date-input.has-value input[type="date"] {
+  border-color: var(--amber);
+}
+
+.new-games-date-button.is-active {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--bg);
+}
+\n.new-games-date-controls input[type="date"]:focus-visible,
+.new-games-date-button:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.new-games-date-button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg-raised);
+  color: var(--ink-dim);
+  cursor: pointer;
+  font: 10px 'JetBrains Mono', monospace;
+  font-weight: 700;
+  letter-spacing: .4px;
+}
+
+.new-games-date-button:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.new-games-main {
+  max-width: 1100px;
+  min-height: 36vh;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 48px) 60px;
+}
+
+.new-games-results-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.new-games-results-bar h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.new-games-results-bar p {
+  margin: 0;
+  color: var(--ink-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  text-align: right;
+}
+
+.new-games-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  align-items: stretch;
+  gap: 18px;
+}
+
+.new-game-card {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  position: relative;
+  transition: border-color .16s ease, transform .16s ease;
+}
+
+.new-game-card:hover {
+  border-color: var(--amber);
+  transform: translateY(-2px);
+}
+
+.new-game-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: linear-gradient(135deg, var(--bg-raised), var(--card));
+}
+
+.new-game-cover-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--ink-dim);
+  font-size: 32px;
+}
+
+.new-game-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 15px;
+}
+
+.new-game-console {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 3px 8px;
+  background: var(--console-accent, var(--amber));
+  color: #1c1b1f;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .7px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.new-game-title {
+  display: -webkit-box;
+  min-height: 45px;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.new-game-meta {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ink-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+}
+
+.new-game-detail {
+  width: 100%;
+  margin-top: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  transition: color .15s ease, border-color .15s ease;
+}
+
+.new-game-detail:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.new-games-load-more[hidden] {
+  display: none;
+}
+
+.new-games-load-more {
+  padding: 26px 0 8px;
+}
+
+.new-games-load-status {
+  min-height: 1.3em;
+  color: var(--ink-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  text-align: center;
+}
+
+.new-games-load-status:empty {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  .new-games-results-bar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .new-games-results-bar p {
+    text-align: left;
+  }
+
+  .new-games-date-input {
+    flex: 1 1 100%;
+  }
+
+  .new-games-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .new-game-card-body {
+    gap: 7px;
+    padding: 11px;
+  }
+
+  .new-game-title {
+    font-size: 14px;
+  }
+
+  .new-game-meta {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+@media (max-width: 360px) {
+  .new-games-grid {
+    grid-template-columns: 1fr;
+  }
+}

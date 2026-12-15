@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loading... — EmuZone</title>
+<meta id="metaDesc" name="description" content="Koleksi game emulator klasik, siap main.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#1c1b1f">
+<link id="canonicalUrl" rel="canonical" href="https://emuzone.my.id/game.html">
+
+<meta id="ogTitle" property="og:title" content="EmuZone">
+<meta id="ogDesc" property="og:description" content="Koleksi game emulator klasik, siap main.">
+<meta id="ogImage" property="og:image" content="https://emuzone.my.id/assets/image/og-image.png">
+<meta id="ogUrl" property="og:url" content="https://emuzone.my.id/game.html">
+<meta property="og:site_name" content="EmuZone">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:image:alt" content="EmuZone">
+<meta name="twitter:card" content="summary_large_image">
+<meta id="twTitle" name="twitter:title" content="EmuZone">
+<meta id="twDesc" name="twitter:description" content="Koleksi game emulator klasik, siap main.">
+<meta id="twImage" name="twitter:image" content="https://emuzone.my.id/assets/image/og-image.png">
+
+<!-- Favicon utama (PNG) -->
+<link rel="icon" sizes="32x32" href="/assets/image/favicon-32x32.png">
+<!-- Favicon fallback (ICO) -->
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<!-- Apple Touch Icon (Buat kalau user Save to Home Screen di iPhone) -->
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/image/android-chrome-192x192.png">
+<!-- Web App Manifest -->
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/error-modal.css">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/feedback.css">
+</head>
+<body>
+
+<header>
+  <a class="logo" href="index.html" style="text-decoration:none;">EmuZone<span>.</span>MY<span>.</span>ID</a>
+  <div class="header-actions">
+    <!-- Tombol WA dengan Ikon SVG -->
+    <a class="wa-btn" href="https://whatsapp.com/channel/0029Vb40CwnL2ATxKtEIm046" target="_blank" rel="noopener">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+        <path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.929 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.629.78-.12.133-.236.147-.433.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z"/>
+      </svg>
+      Join Channel
+    </a>
+    <button id="shareFab" class="share-fab" aria-label="Bagikan game">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="18" cy="5" r="3"></circle>
+        <circle cx="6" cy="12" r="3"></circle>
+        <circle cx="18" cy="19" r="3"></circle>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div id="gameRoot" class="game-wrap">
+  <div class="game-loading">Memuat data game...</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- Modal Share -->
+<div class="modal-overlay" id="shareOverlay">
+  <div class="modal-card share-card" id="shareCard">
+    <button class="modal-close" id="shareClose" aria-label="Tutup">&times;</button>
+    <div class="modal-body">
+      <h3 class="share-title">Bagikan Game</h3>
+      <div class="share-icons">
+        <button class="share-icon-btn" id="shareCopyBtn" aria-label="Copy Link">
+          <span class="share-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </span>
+          <span class="share-icon-label">Copy Link</span>
+        </button>
+        <a class="share-icon-btn" id="shareWaBtn" href="#" target="_blank" rel="noopener" aria-label="Bagikan ke WhatsApp">
+          <span class="share-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.48 1.32 4.99L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2m0 1.67c2.2 0 4.26.86 5.82 2.42a8.19 8.19 0 0 1 2.41 5.82c0 4.54-3.7 8.23-8.24 8.23a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.18 8.18 0 0 1-1.26-4.37c0-4.54 3.7-8.24 8.25-8.24M8.53 6.85c-.16 0-.43.06-.66.31c-.22.25-.87.85-.87 2.07c0 1.22.89 2.4 1.01 2.56c.13.17 1.72 2.76 4.26 3.75c2.11.83 2.54.66 3 .62c.46-.05 1.5-.61 1.71-1.2c.21-.59.21-1.09.15-1.2c-.07-.11-.24-.17-.5-.3c-.27-.13-1.5-.74-1.74-.82c-.23-.09-.4-.13-.57.13c-.17.26-.65.82-.8.98c-.15.17-.29.19-.55.06c-.27-.13-1.12-.41-2.13-1.32c-.79-.7-1.32-1.57-1.47-1.83c-.16-.26-.02-.4.11-.53c.12-.12.27-.31.4-.47c.13-.16.17-.27.26-.45c.09-.18.04-.34-.02-.47c-.06-.13-.57-1.4-.79-1.91c-.2-.5-.41-.43-.57-.44c-.14-.01-.31-.01-.48-.01Z"/></svg>
+          </span>
+          <span class="share-icon-label">WhatsApp</span>
+        </a>
+        <a class="share-icon-btn" id="shareTgBtn" href="#" target="_blank" rel="noopener" aria-label="Bagikan ke Telegram">
+          <span class="share-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 4.5 2.6 11.9c-1.05.42-1.03 1.02-.18 1.28l4.86 1.52 1.87 5.73c.23.63.4.88.83.88.35 0 .5-.16.7-.36l1.9-1.85 4.9 3.6c.9.5 1.55.24 1.78-.83l3.2-15.1c.33-1.36-.5-1.94-1.85-1.36Z"/></svg>
+          </span>
+          <span class="share-icon-label">Telegram</span>
+        </a>
+        <a class="share-icon-btn" id="shareXBtn" href="#" target="_blank" rel="noopener" aria-label="Bagikan ke X">
+          <span class="share-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.5 8.6L23.3 22h-7.1l-5.5-6.8L4.4 22H1.2l8.1-9.3L1 2h7.3l4.9 6.2L18.9 2Zm-1.2 18h1.9L7.4 4H5.3l12.4 16Z"/></svg>
+          </span>
+          <span class="share-icon-label">X</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="foot-actions">
+
+    <!-- Admin Toolbar -->
+    <div id="adminToolbar"
+         class="toolbar admin-toolbar"
+         style="display:none;">
+
+        <button id="editGameBtn" class="toolbar-btn">
+            ✏ Edit
+        </button>
+
+        <button id="duplicateGameBtn" class="toolbar-btn">
+            📄 Duplicate
+        </button>
+
+        <button id="deleteGameBtn"
+                class="toolbar-btn danger">
+            🗑 Delete
+        </button>
+
+    </div>
+
+</div>
+
+<footer>
+  <div>Dikelola oleh <strong>AsherMod</strong> — koleksi game dan resource emulator untuk komunitasl.</div>
+  <div class="foot-links">
+    <a href="https://asher-mod-bio.pages.dev" target="_blank" rel="noopener">Saluran Lainnya</a>
+    <a href="index.html">← Balik ke daftar game</a>
+  </div>
+</footer>
+
+<!-- Screenshot Gallery Modal -->
+<div class="shot-modal-overlay" id="shotModalOverlay">
+  <button class="shot-modal-close" id="shotModalClose" aria-label="Tutup">&times;</button>
+  <div class="shot-modal-body">
+    <button class="shot-nav-btn shot-nav-prev" id="shotPrev" aria-label="Sebelumnya">&#8249;</button>
+    <div class="shot-modal-img-wrap">
+      <img id="shotModalImg" src="" alt="Screenshot" class="shot-modal-img" width="1280" height="720" loading="lazy" decoding="async">
+      <div class="shot-counter" id="shotCounter">1 / 1</div>
+    </div>
+    <button class="shot-nav-btn shot-nav-next" id="shotNext" aria-label="Selanjutnya">&#8250;</button>
+  </div>
+</div>
+
+<!-- Age Gate Modal -->
+<div class="modal-overlay" id="ageGateOverlay" style="z-index: 9999;">
+  <div class="modal-card" style="text-align: center; padding: 30px; max-width: 400px;">
+    <h2 style="color: var(--red); margin-bottom: 10px;">⚠️ Peringatan 18+</h2>
+    <p style="color: var(--ink-dim); font-size: 14px; margin-bottom: 20px;">
+      Game ini mengandung konten yang ditujukan untuk dewasa. Apakah kamu berusia 18 tahun atau lebih?
+    </p>
+    <div style="display: flex; gap: 10px; justify-content: center;">
+      <button class="btn danger" id="btnExitAdult" style="flex: 1;">Keluar</button>
+      <button class="btn primary" id="btnEnterAdult" style="flex: 1;">Ya, Saya 18+</button>
+    </div>
+  </div>
+</div>
+
+<script defer src="js/firebase-app.js"></script>
+<script defer src="js/firebase-public.js"></script>
+<script defer src="js/firebase-admin.js"></script>
+<script defer src="js/traffic.js"></script>
+<script defer src="js/markdown.js"></script>
+<script defer src="js/emulator-config.js"></script>
+<script defer src="js/error-modal.js"></script>   <!-- ⬅️ tambahin ini -->
+<script defer src="js/game.js"></script>
+<script defer src="js/feedback.js"></script>
+
+</body>
+</html>

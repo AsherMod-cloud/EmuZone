@@ -1,0 +1,490 @@
+.roadmap-header{
+  position:sticky;
+  top:0;
+  z-index:20;
+}
+
+.roadmap-wrap{
+  width:min(100% - 32px, 960px);
+  margin:0 auto;
+  padding:56px 0 80px;
+}
+
+.roadmap-intro{
+  border:1px solid var(--line);
+  background:var(--bg-raised);
+  padding:clamp(22px,4vw,36px);
+}
+
+.roadmap-heading-row{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:24px;
+}
+
+.roadmap-intro h1{
+  margin:0 0 12px;
+  font-size:clamp(20px,4vw,34px);
+  line-height:1.35;
+}
+
+.roadmap-intro p{
+  margin:0;
+  color:var(--ink-dim);
+  font-size:14px;
+}
+
+.roadmap-actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  flex-shrink:0;
+}
+
+/* .outline-btn memakai display:flex, jadi hidden harus dipaksa menang. */
+.roadmap-actions [hidden]{
+  display:none !important;
+}
+
+.outline-btn,
+.back-btn,
+.icon-action{
+  appearance:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:38px;
+  padding:9px 14px;
+  background:transparent;
+  border:1px solid var(--line);
+  border-radius:2px;
+  color:var(--ink-dim);
+  font:600 12px 'Space Grotesk',sans-serif;
+  text-decoration:none;
+  cursor:pointer;
+  transition:color .15s ease,border-color .15s ease,background .15s ease,opacity .15s ease;
+}
+
+.outline-btn:hover,
+.back-btn:hover,
+.icon-action:hover{
+  color:var(--ink);
+  border-color:var(--ink-dim);
+  background:rgba(255,255,255,.03);
+}
+
+.outline-btn:focus-visible,
+.back-btn:focus-visible,
+.icon-action:focus-visible,
+.roadmap-status:focus-visible,
+.roadmap-title-input:focus-visible{
+  outline:2px solid var(--amber);
+  outline-offset:2px;
+}
+
+.outline-btn.save-action{
+  color:var(--bg);
+  background:#5b5960;
+  border-color:#5b5960;
+  cursor:not-allowed;
+  opacity:.65;
+}
+
+.outline-btn.save-action.ready{
+  color:var(--ink);
+  background:var(--bg-raised);
+  border-color:var(--amber);
+  cursor:pointer;
+  opacity:1;
+}
+
+.outline-btn.save-action.ready:hover{
+  background:rgba(201,154,62,.10);
+}
+
+.outline-btn.muted-action{
+  color:var(--ink-dim);
+}
+
+.roadmap-meta{
+  margin-top:22px;
+  color:var(--ink-dim);
+  font:11px 'JetBrains Mono',monospace;
+}
+
+.roadmap-summary{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:10px;
+  margin:18px 0;
+}
+
+.summary-item{
+  min-width:0;
+  border:1px solid var(--line);
+  background:transparent;
+  padding:13px 14px;
+}
+
+.summary-item span{
+  display:block;
+  margin-bottom:5px;
+  color:var(--ink-dim);
+  font:10px 'JetBrains Mono',monospace;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+
+.summary-item strong{
+  font:700 20px 'JetBrains Mono',monospace;
+}
+
+.status-done{color:var(--green);}
+.status-partial{color:var(--amber);}
+.status-planned{color:var(--ink-dim);}
+.status-rejected{color:var(--red);}
+.status-blocked{color:var(--purple);}
+
+.roadmap-notepad{
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+
+.roadmap-notepad.is-editing{
+  padding:16px;
+  background:rgba(168,163,171,.08);
+  border:1px dashed var(--ink-dim);
+}
+
+.roadmap-category{
+  border:1px solid var(--line);
+  background:var(--bg-raised);
+}
+
+.category-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:14px 16px;
+  border-bottom:1px solid var(--line);
+}
+
+.category-heading h2{
+  margin:0;
+  color:var(--ink);
+  font:600 14px 'JetBrains Mono',monospace;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+
+.category-heading span{
+  color:var(--ink-dim);
+  font:10px 'JetBrains Mono',monospace;
+}
+
+.roadmap-list{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+
+.roadmap-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:49px;
+  padding:10px 14px 10px 16px;
+  border-bottom:1px solid rgba(58,55,64,.72);
+}
+
+.roadmap-item:nth-child(odd){
+  border-right:1px solid rgba(58,55,64,.72);
+}
+
+.roadmap-item:nth-last-child(-n+2){
+  border-bottom:0;
+}
+
+.roadmap-item-title{
+  min-width:0;
+  color:var(--ink-dim);
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+
+.roadmap-item-status{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-shrink:0;
+}
+
+.roadmap-status{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:25px;
+  height:25px;
+  padding:0;
+  border:1px solid currentColor;
+  border-radius:2px;
+  background:transparent;
+  font:700 14px 'JetBrains Mono',monospace;
+  cursor:pointer;
+}
+
+.roadmap-item-status > .roadmap-status{
+  cursor:default;
+}
+
+.roadmap-status-label{
+  display:none;
+  color:var(--ink-dim);
+  font:10px 'JetBrains Mono',monospace;
+}
+
+.roadmap-title-input{
+  width:100%;
+  min-width:0;
+  padding:7px 9px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:2px;
+  color:var(--ink);
+  font:13px 'Space Grotesk',sans-serif;
+}
+
+.roadmap-title-input:focus{
+  border-color:var(--amber);
+  outline:none;
+}
+
+.roadmap-notepad.is-editing .roadmap-item{
+  background:rgba(168,163,171,.05);
+}
+
+.roadmap-notepad.is-editing .roadmap-status:hover{
+  background:rgba(255,255,255,.07);
+}
+
+.roadmap-loading{
+  border:1px solid var(--line);
+  padding:50px 20px;
+  color:var(--ink-dim);
+  text-align:center;
+  font:12px 'JetBrains Mono',monospace;
+}
+
+.roadmap-toast{
+  position:fixed;
+  z-index:100;
+  left:50%;
+  bottom:24px;
+  max-width:calc(100% - 32px);
+  padding:11px 16px;
+  border:1px solid var(--line);
+  border-left:3px solid var(--green);
+  background:var(--bg-raised);
+  color:var(--ink);
+  font-size:12px;
+  text-align:center;
+  opacity:0;
+  pointer-events:none;
+  transform:translate(-50%,10px);
+  transition:opacity .2s ease,transform .2s ease;
+}
+
+.roadmap-toast.show{
+  opacity:1;
+  transform:translate(-50%,0);
+}
+
+.roadmap-toast.error{border-left-color:var(--red);}
+
+@media (max-width:700px){
+  .roadmap-heading-row{flex-direction:column;}
+  .roadmap-actions{justify-content:flex-start;}
+  .roadmap-summary{grid-template-columns:repeat(2,1fr);}
+  .summary-item:last-child{grid-column:span 2;}
+}
+
+@media (max-width:540px){
+  .roadmap-wrap{width:min(100% - 24px,960px);padding-top:32px;}
+  .roadmap-intro{padding:20px 16px;}
+  .roadmap-list{grid-template-columns:1fr;}
+  .roadmap-item:nth-child(odd){border-right:0;}
+  .roadmap-item:nth-last-child(-n+2){border-bottom:1px solid rgba(58,55,64,.72);}
+  .roadmap-item:last-child{border-bottom:0;}
+  .category-heading{padding:13px 14px;}
+  .roadmap-item{padding-left:14px;}
+  .roadmap-status-label{display:inline;}
+  .roadmap-header .logo{font-size:10px;}
+  .roadmap-header .header-actions{gap:6px;}
+  .roadmap-header .back-btn,
+  .roadmap-header .icon-action{padding:8px 10px;font-size:11px;}
+}
+
+/* ---- Export Modal ---- */
+.export-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(12, 11, 14, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .22s ease;
+}
+.export-overlay.open { opacity: 1; pointer-events: auto; }
+
+.export-card {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  padding: 26px 22px 22px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  transform: scale(0.94);
+  transition: transform .25s cubic-bezier(.2,.8,.3,1.2);
+}
+.export-overlay.open .export-card { transform: scale(1); }
+
+.export-card h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.export-hint {
+  margin: 0 0 18px;
+  font-size: 12px;
+  color: var(--ink-dim);
+  line-height: 1.5;
+}
+.export-hint code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--amber);
+  background: var(--bg);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+.export-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-dim);
+  border-radius: 50%;
+  font-size: 16px;
+  cursor: pointer;
+}
+.export-close:hover { color: var(--ink); border-color: var(--ink-dim); }
+
+.export-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.export-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.export-btn:hover {
+  border-color: var(--amber);
+  background: rgba(201, 154, 62, 0.06);
+}
+.export-btn strong { font-size: 13px; font-weight: 600; }
+.export-btn span {
+  font-size: 11px;
+  color: var(--ink-dim);
+  line-height: 1.4;
+}
+
+/* ---- Preview Modal ---- */
+.preview-card {
+  max-width: 640px;
+}
+
+.preview-content {
+  max-height: 340px;
+  overflow: auto;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--ink);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre;
+  text-align: left;
+  margin: 0;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.preview-content::-webkit-scrollbar {
+  width: 6px;
+}
+.preview-content::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 3px;
+}
+
+.preview-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+/* ============================
+   Scoped text selection
+   ============================ */
+
+/* Cegah select di seluruh modal chrome */
+.export-card,
+.export-card h3,
+.export-card .export-hint,
+.export-card .preview-info,
+.export-card .preview-actions,
+.export-card button,
+.export-card code {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* iOS: cegah popup context menu */
+}
+
+/* Khusus preview content, select di-allow */
+.preview-content {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+  cursor: text;
+}
