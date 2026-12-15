@@ -8,7 +8,7 @@
   const state = window.EmuZoneNewGamesState;
 
   if (!notice || !closeButton || !title || !state || !window.gamesRef) return;
-
+ 
   let activeNoticeId = "";
 
   closeButton.addEventListener("click", () => {

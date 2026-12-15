@@ -10,7 +10,7 @@
     } catch (error) {
       return null;
     }
-  }
+  } 
 
   function writeStorage(key, value) {
     try {

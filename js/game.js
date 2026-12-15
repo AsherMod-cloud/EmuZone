@@ -510,7 +510,7 @@ function setupToolbar(g, id){
 
             if(confirm("Hapus game ini?")){
 
-                gamesRef.doc(id).delete()
+                gamesRef.doc(id).delete() 
                 .then(()=>{
 
                     alert("Game berhasil dihapus.");
