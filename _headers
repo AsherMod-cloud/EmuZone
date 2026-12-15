@@ -1,15 +1,15 @@
 /css/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=0, must-revalidate
 
 /js/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=0, must-revalidate
 
 /admin/css/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=0, must-revalidate
 
 /admin/js/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
+  Cache-Control: public, max-age=0, must-revalidate
+  
 /assets/*
   Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
 
