@@ -12,7 +12,7 @@
     --purple: #8a6bab;
     --amber: #c99a3e;
   }
-  *{box-sizing:border-box;}
+  *{box-sizing:border-box;} 
   html{scroll-behavior:smooth;}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:'Space Grotesk', system-ui, sans-serif;line-height:1.5;}
   a{color:inherit;}

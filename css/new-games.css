@@ -7,7 +7,7 @@
   padding-bottom: 22px;
 }
 
-.new-games-hero h1 {
+.new-games-hero h1 { 
   font-size: clamp(23px, 5vw, 38px);
   margin-bottom: 14px;
 }

@@ -14,7 +14,7 @@ window.addEventListener("hashchange", checkAdminHash);
 // (console gak siap / coming soon).
 
 const CONSOLE_LIST = [
-    // ---------- PlayStation ----------
+    // ---------- PlayStation ---------- 
     { name: "PS1",                  active: true },
     { name: "PS2",                  active: true },
     { name: "PS3",                  active: true },
