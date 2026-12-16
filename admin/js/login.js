@@ -65,18 +65,22 @@ loginBtn.addEventListener("click", async () => {
     setLoginBusy(true);
 
     try {
-        // 2. Verifikasi Turnstile & Rate Limit via Cloudflare Function
-        const verifyRes = await fetch("/api/login", {
+        // 2. Verifikasi Turnstile & Rate Limit
+        const isLocalhost = ["localhost", "127.0.0.1"].includes(location.hostname);
+
+        if (!isLocalhost) {
+            const verifyRes = await fetch("/api/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ turnstileToken })
         });
 
         const verifyData = await verifyRes.json();
-        
+
         if (!verifyData.success) {
             throw new Error(verifyData.error || "Verifikasi keamanan gagal.");
-        }
+          }
+      }
 
         // 3. Firebase Authentication
         const remember = document.getElementById("rememberMe").checked;
