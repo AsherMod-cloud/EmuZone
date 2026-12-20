@@ -315,18 +315,26 @@
 @media (max-width:540px){
   .roadmap-wrap{width:min(100% - 24px,960px);padding-top:32px;}
   .roadmap-intro{padding:20px 16px;}
-  .roadmap-list{grid-template-columns:repeat(2,minmax(0,1fr));}
-  .roadmap-item:nth-child(odd){border-right:1px solid rgba(58,55,64,.72);}
-  .roadmap-item:nth-last-child(-n+2){border-bottom:0;}
+  .roadmap-list{grid-template-columns:1fr;}
+  .roadmap-item:nth-child(odd){border-right:0;}
+  .roadmap-item:nth-last-child(-n+2){border-bottom:1px solid rgba(58,55,64,.72);}
   .roadmap-item:last-child{border-bottom:0;}
-  .roadmap-status-label{display:none;}
   .category-heading{padding:13px 14px;}
-  .roadmap-item{padding-left:10px;padding-right:10px;}
+  .roadmap-item{
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+    gap:6px;
+    padding-left:14px;
+  }
+  .roadmap-item-title{width:100%;}
+  .roadmap-status-label{display:inline;}
   .roadmap-header .logo{font-size:10px;}
   .roadmap-header .header-actions{gap:6px;}
   .roadmap-header .back-btn,
   .roadmap-header .icon-action{padding:8px 10px;font-size:11px;}
 }
+
 /* ---- Export Modal ---- */
 .export-overlay {
   position: fixed;

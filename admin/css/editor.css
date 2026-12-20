@@ -544,3 +544,40 @@ textarea:focus{
 }
 .dyn-required-mark{ color: var(--danger); }
 .dyn-field-input.missing{ border-color: var(--danger); }
+
+/* ---- Draft bar (Auto Draft toggle + status) ---- */
+.draft-bar{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:14px 20px;
+}
+.draft-toggle{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600}
+.draft-toggle input{position:absolute;opacity:0;width:0;height:0}
+.draft-toggle-track{
+  width:44px;height:24px;flex-shrink:0;border-radius:999px;position:relative;
+  background:#1d1b22;border:1px solid var(--border);transition:background .2s ease,border-color .2s ease;
+}
+.draft-toggle-track::after{
+  content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+  background:var(--muted);transition:transform .2s ease,background .2s ease;
+}
+.draft-toggle input:checked + .draft-toggle-track{background:var(--primary);border-color:var(--primary)}
+.draft-toggle input:checked + .draft-toggle-track::after{transform:translateX(20px);background:#fff}
+.draft-toggle input:focus-visible + .draft-toggle-track{outline:2px solid var(--primary);outline-offset:2px}
+.draft-status{flex:1;min-width:180px;color:var(--muted);font-size:13px}
+.draft-status.is-error{color:var(--danger)}
+.draft-manage-link{
+  display:inline-flex;align-items:center;gap:6px;color:var(--primary);
+  text-decoration:none;font-size:13px;font-weight:600;
+}
+.draft-manage-link .material-symbols-outlined{font-size:19px}
+.draft-btn{
+  padding:14px 22px;border:1px solid var(--primary);background:transparent;
+  color:var(--primary);border-radius:12px;cursor:pointer;font-weight:600;font-family:inherit;
+}
+.draft-btn:hover:not(:disabled){background:rgba(107,140,255,.12)}
+.draft-btn:disabled,.save-btn:disabled{opacity:.55;cursor:default}
+@media(max-width:700px){
+  .editor-actions{flex-wrap:wrap}
+  .editor-actions .cancel-btn,.editor-actions .draft-btn,.editor-actions .save-btn{flex:1}
+}

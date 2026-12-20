@@ -5,15 +5,44 @@ function initEditor() {
 
 const params = new URLSearchParams(window.location.search);
 const editId = params.get("id");
+const draftIdParam = params.get("draft");
 
 const editorTitle = document.getElementById("editorTitle");
 const saveBtn = document.getElementById("saveBtn");
 const cancelBtn = document.getElementById("cancelBtn");
 const backBtn = document.getElementById("backBtn");
+const draftBtn = document.getElementById("draftBtn");
+const autoDraftToggle = document.getElementById("autoDraftToggle");
+const draftStatus = document.getElementById("draftStatus");
 const screenshotList = document.getElementById("screenshotList");
 
 let existingSlug = null; // slug lama (kalau mode edit), biar link yang udah kesebar gak berubah
 let requirementValues = {}; // { bios: "url...", firmware: "url...", ... } — bertahan walau field di-render ulang
+
+// ---------- Draft state ----------
+const AUTO_DRAFT_PREF_KEY = "emuzoneAutoDraftEnabled";
+let currentDraftId = draftIdParam || null;
+let draftType = editId ? "edit" : "new";
+let targetGameId = editId || null;
+let baselineJson = null; // snapshot form saat terakhir dimuat/tersimpan
+let isLoadingForm = true;
+let isPublishing = false;
+let autoSaveTimer = 0;
+let isSavingDraft = false;
+
+function setDraftStatus(message, isError = false) {
+  if (!draftStatus) return;
+  draftStatus.textContent = message;
+  draftStatus.classList.toggle("is-error", isError);
+}
+
+function storedAutoDraftPref() {
+  try { return localStorage.getItem(AUTO_DRAFT_PREF_KEY) !== "0"; } catch (e) { return true; }
+}
+function persistAutoDraftPref(enabled) {
+  try { localStorage.setItem(AUTO_DRAFT_PREF_KEY, enabled ? "1" : "0"); } catch (e) {}
+}
+if (autoDraftToggle) autoDraftToggle.checked = storedAutoDraftPref();
 
 if (editId) {
   editorTitle.textContent = "Edit Game";
@@ -140,6 +169,7 @@ loadFormatBtn.addEventListener("click", () => {
   }
   fDesc.value = buildDescriptionTemplate();
   fDesc.focus();
+  scheduleAutoDraft();
 });
 
 // ---------- Popup Info Markdown ----------
@@ -174,7 +204,7 @@ function addScreenshotRow(value = "") {
   if (isFirst) {
     btn.addEventListener("click", () => addScreenshotRow());
   } else {
-    btn.addEventListener("click", () => row.remove());
+    btn.addEventListener("click", () => { row.remove(); scheduleAutoDraft(); });
   }
 
   screenshotList.appendChild(row);
@@ -262,61 +292,15 @@ function fillForm(g) {
   renderDynamicRequirements();
 }
 
-// ---------- Load existing game kalau mode edit ----------
-if (editId) {
-  gamesRef.doc(editId).get().then(doc => {
-    if (!doc.exists) {
-      alert("Game tidak ditemukan.");
-      window.location.href = "/";
-      return;
-    }
-    fillForm(doc.data());
-    existingSlug = doc.data().slug || null;
-  }).catch(err => {
-    alert("Gagal memuat data: " + err.message);
-  });
-} else {
-  setScreenshots([]); // mulai dengan 1 baris kosong
-}
-
-// ---------- Save ----------
-saveBtn.addEventListener("click", async () => {
-  const title = document.getElementById("fTitle").value.trim();
-  const consoleName = document.getElementById("fConsole").value.trim();
-  const link = document.getElementById("fLink").value.trim();
-
-  if (!title || !consoleName || !link) {
-    alert("Game Title, Console, dan ROM Link wajib diisi.");
-    return;
-  }
-
-  const emulatorName = document.getElementById("fEmulator").value.trim();
-  const emulatorInfo = getEmulatorInfo(emulatorName);
-
-  if (emulatorName && !emulatorInfo.name) {
-    alert(`Unknown emulator: "${emulatorName}"`);
-    return;
-  }
-
-  const { requiredFields } = emulatorInfo;
-  const missing = [];
-
-  requiredFields.forEach(id => {
-    const input = dynContainer.querySelector(`[data-req-id="${id}"]`);
-    const val = input ? input.value.trim() : "";
-    if (!val) missing.push(REQUIREMENT_TYPES[id].label);
-    if (input) input.classList.toggle("missing", !val);
-  });
-
+// ---------- Kumpulkan isi form (dipakai draft & publish) ----------
+function collectFormData() {
   dynContainer.querySelectorAll("[data-req-id]").forEach(input => {
     requirementValues[input.dataset.reqId] = input.value.trim();
   });
-
   const ratingRaw = document.getElementById("fRating").value;
-
   const data = {
-    title,
-    console: consoleName,
+    title: document.getElementById("fTitle").value.trim(),
+    console: document.getElementById("fConsole").value.trim(),
     genre: document.getElementById("fGenre").value.trim(),
     publisher: document.getElementById("fPublisher").value.trim(),
     developer: document.getElementById("fDeveloper").value.trim(),
@@ -325,7 +309,7 @@ saveBtn.addEventListener("click", async () => {
     cover: document.getElementById("fCover").value.trim(),
     banner: document.getElementById("fBanner").value.trim(),
     screenshots: getScreenshots(),
-    link,
+    link: document.getElementById("fLink").value.trim(),
     texturePack: document.getElementById("fTexturePack").value.trim(),
     saveData: document.getElementById("fSaveData").value.trim(),
     cheatDb: document.getElementById("fCheatDb").value.trim(),
@@ -338,42 +322,238 @@ saveBtn.addEventListener("click", async () => {
     rating: ratingRaw ? Number(ratingRaw) : null,
     description: document.getElementById("fDesc").value.trim(),
   };
-
-  if (typeof buildGameSearchFields === "function") {
-    Object.assign(data, buildGameSearchFields(title));
-  }
-
   Object.keys(REQUIREMENT_TYPES).forEach(id => {
     data[id] = requirementValues[id] || "";
   });
+  return data;
+}
 
+function hasAnyValue(data) {
+  return Object.entries(data).some(([key, value]) => {
+    if (key === "rating" || key === "status") return false;
+    if (Array.isArray(value)) return value.length > 0;
+    return String(value || "").trim() !== "";
+  });
+}
+
+function markBaseline(data) {
+  baselineJson = JSON.stringify(data || collectFormData());
+}
+
+function hasUnsavedChanges() {
+  if (baselineJson === null || isLoadingForm) return false;
+  return JSON.stringify(collectFormData()) !== baselineJson;
+}
+
+function fmtTime(date = new Date()) {
+  return date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+}
+
+// Simpan draft ke Firestore. mode: "auto" | "manual".
+// Untuk draft edit, data hanya disimpan di gameDrafts — TIDAK mengubah
+// dokumen publik sampai Save Game/Publish ditekan.
+async function saveDraft(mode) {
+  if (isSavingDraft || isPublishing || isLoadingForm) return false;
+  const data = collectFormData();
+  const changed = baselineJson !== null && JSON.stringify(data) !== baselineJson;
+  if (draftType === "new" && !currentDraftId && !hasAnyValue(data)) {
+    if (mode === "manual") setDraftStatus("Isi minimal satu field dulu sebelum menyimpan draft.");
+    return false;
+  }
+  if (!changed) {
+    if (mode === "manual") setDraftStatus("Tidak ada perubahan baru untuk disimpan.");
+    return false;
+  }
+
+  if (!currentDraftId) {
+    currentDraftId = draftType === "edit"
+      ? DraftManager.draftIdForEdit(targetGameId)
+      : DraftManager.newDraftId();
+    const url = new URL(window.location.href);
+    url.searchParams.set("draft", currentDraftId);
+    window.history.replaceState({}, "", url);
+  }
+
+  const autoEnabled = autoDraftToggle ? autoDraftToggle.checked : true;
+  const savedJson = JSON.stringify(data);
+  isSavingDraft = true;
+  if (draftBtn) draftBtn.disabled = true;
+  setDraftStatus(mode === "auto" ? "Menyimpan draft otomatis…" : "Menyimpan draft…");
+
+  try {
+    await DraftManager.saveDraft({
+      id: currentDraftId,
+      type: draftType,
+      gameId: targetGameId,
+      existingSlug,
+      data,
+      mode,
+      autoEnabled
+    });
+    // Form mungkin berubah lagi selama await — baseline hanya maju jika sama.
+    if (JSON.stringify(collectFormData()) === savedJson) baselineJson = savedJson;
+    setDraftStatus(`${mode === "auto" ? "Auto draft tersimpan" : "Draft manual tersimpan"} • ${fmtTime()}`);
+    return true;
+  } catch (err) {
+    console.error("Gagal menyimpan draft:", err);
+    setDraftStatus("Gagal menyimpan draft: " + err.message + " — klik Save Draft untuk coba lagi.", true);
+    return false;
+  } finally {
+    isSavingDraft = false;
+    if (draftBtn && !isPublishing) draftBtn.disabled = false;
+  }
+}
+
+function scheduleAutoDraft() {
+  if (isLoadingForm || isPublishing) return;
+  window.clearTimeout(autoSaveTimer);
+  if (!autoDraftToggle || !autoDraftToggle.checked) {
+    setDraftStatus(hasUnsavedChanges()
+      ? "Ada perubahan belum disimpan — aktifkan Auto Draft atau klik Save Draft."
+      : (currentDraftId ? "Draft tersimpan" : "Draft belum dibuat"));
+    return;
+  }
+  setDraftStatus("Perubahan terdeteksi, draft akan disimpan otomatis…");
+  autoSaveTimer = window.setTimeout(() => saveDraft("auto"), 1500);
+}
+
+// ---------- Load awal: draft > edit existing > baru ----------
+// Draft selalu dimuat dari gameDrafts, data publik tidak disentuh.
+(async function loadInitial() {
+  try {
+    if (draftIdParam) {
+      const draft = await DraftManager.getDraft(draftIdParam);
+      if (!draft) {
+        alert("Draft tidak ditemukan.");
+        window.location.href = "/admin/drafts";
+        return;
+      }
+      draftType = draft.type === "edit" ? "edit" : "new";
+      targetGameId = draft.gameId || null;
+      existingSlug = draft.existingSlug || null;
+      if (draftType === "edit") editorTitle.textContent = "Edit Game";
+      if (typeof draft.autoEnabled === "boolean" && autoDraftToggle) {
+        autoDraftToggle.checked = draft.autoEnabled;
+      }
+      fillForm(draft.data || {});
+      setDraftStatus("Melanjutkan draft • terakhir diubah " +
+        (draft.updatedAt && draft.updatedAt.toDate ? draft.updatedAt.toDate().toLocaleString("id-ID") : "—"));
+    } else if (editId) {
+      const existingDraft = await DraftManager.findEditDraft(editId).catch(() => null);
+      if (existingDraft && confirm(`Ada draft edit untuk game ini (terakhir diubah ${existingDraft.updatedAt && existingDraft.updatedAt.toDate ? existingDraft.updatedAt.toDate().toLocaleString("id-ID") : "—"}). Lanjutkan draft tersebut?`)) {
+        window.location.replace(`/admin/editor?draft=${encodeURIComponent(existingDraft.id)}`);
+        return;
+      }
+      const doc = await gamesRef.doc(editId).get();
+      if (!doc.exists) {
+        alert("Game tidak ditemukan.");
+        window.location.href = "/";
+        return;
+      }
+      fillForm(doc.data());
+      existingSlug = doc.data().slug || null;
+      setDraftStatus("Mengedit game publik — perubahan belum jadi draft sampai ada yang diubah.");
+    } else {
+      setScreenshots([]); // mulai dengan 1 baris kosong
+      setDraftStatus("Draft belum dibuat");
+    }
+  } catch (err) {
+    alert("Gagal memuat data: " + err.message);
+    setScreenshots([]);
+  } finally {
+    isLoadingForm = false;
+    markBaseline();
+  }
+})();
+
+// ---------- Draft events (auto debounce + manual button + toggle) ----------
+const editorContainer = document.querySelector(".editor-container");
+if (editorContainer) {
+  editorContainer.addEventListener("input", scheduleAutoDraft);
+  editorContainer.addEventListener("change", scheduleAutoDraft);
+}
+if (autoDraftToggle) {
+  autoDraftToggle.addEventListener("change", () => {
+    persistAutoDraftPref(autoDraftToggle.checked);
+    if (autoDraftToggle.checked) {
+      setDraftStatus("Auto Draft aktif — perubahan akan disimpan otomatis.");
+      scheduleAutoDraft();
+    } else {
+      window.clearTimeout(autoSaveTimer);
+      setDraftStatus(hasUnsavedChanges()
+        ? "Auto Draft nonaktif — klik Save Draft untuk menyimpan perubahan."
+        : "Auto Draft nonaktif.");
+    }
+  });
+}
+if (draftBtn) {
+  draftBtn.addEventListener("click", () => saveDraft("manual"));
+}
+window.addEventListener("beforeunload", event => {
+  if (!isPublishing && hasUnsavedChanges()) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+
+// ---------- Save / Publish ke database utama ----------
+// Satu-satunya jalur yang menulis ke collection publik "games".
+// Setelah berhasil, draft terkait dihapus oleh DraftManager.publishData().
+saveBtn.addEventListener("click", async () => {
+  if (isPublishing) return;
+  const data = collectFormData();
+  const missing = DraftManager.validatePublishData(data);
+
+  // Tandai field requirement yang kosong (feedback visual seperti sebelumnya)
+  const emulatorInfo = data.emulator ? getEmulatorInfo(data.emulator) : null;
+  if (emulatorInfo && emulatorInfo.name) {
+    (emulatorInfo.requiredFields || []).forEach(id => {
+      const input = dynContainer.querySelector(`[data-req-id="${id}"]`);
+      if (input) input.classList.toggle("missing", !input.value.trim());
+    });
+  }
+
+  if (missing.length) {
+    alert("Game Title, Console, dan ROM Link wajib diisi." +
+      (missing.some(m => !["Game Title", "Console", "ROM Link"].includes(m))
+        ? `\nMasih kurang: ${missing.join(", ")}` : ""));
+    return;
+  }
+
+  isPublishing = true;
+  window.clearTimeout(autoSaveTimer);
   saveBtn.disabled = true;
+  if (draftBtn) draftBtn.disabled = true;
   saveBtn.textContent = "Saving...";
 
   try {
-    if (existingSlug) {
-      data.slug = existingSlug;
-    } else {
-      const base = slugify(title) || "game";
-      data.slug = await getUniqueSlug(base, editId);
-    }
-
-    if (editId) {
-      await gamesRef.doc(editId).update(data);
-    } else {
-      await gamesRef.add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-    }
+    await DraftManager.publishData(data, {
+      type: draftType,
+      gameId: targetGameId,
+      existingSlug,
+      draftId: currentDraftId
+    });
     window.location.href = "/admin/dashboard";
   } catch (err) {
     alert("Gagal simpan: " + err.message);
+    isPublishing = false;
     saveBtn.disabled = false;
+    if (draftBtn) draftBtn.disabled = false;
     saveBtn.textContent = "Save Game";
   }
 });
 
 // ---------- Cancel / Back ----------
-cancelBtn.addEventListener("click", () => window.location.href = "/admin/dashboard");
-backBtn.addEventListener("click", () => window.location.href = "/admin/dashboard");
+async function leaveEditor() {
+  if (hasUnsavedChanges()) {
+    if (!confirm("Ada perubahan yang belum disimpan sebagai draft.\nOK = simpan draft lalu keluar\nCancel = tetap di editor")) return;
+    const saved = await saveDraft("manual");
+    if (!saved) return;
+  }
+  window.location.href = "/admin/dashboard";
+}
+cancelBtn.addEventListener("click", leaveEditor);
+backBtn.addEventListener("click", leaveEditor);
 // Force remove loader & auth-pending
 document.querySelector(".auth-loader")?.remove();
 document.body.classList.remove("auth-pending");

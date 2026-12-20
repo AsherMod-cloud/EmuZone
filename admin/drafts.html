@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Drafts — Admin EmuZone</title>
+<link rel="icon" sizes="32x32" href="/assets/image/favicon-32x32.png">
+<link rel="manifest" href="/admin/manifest.json">
+<link rel="apple-touch-icon" href="/assets/image/android-chrome-192x192.png">
+<meta name="theme-color" content="#131218">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
+<link rel="stylesheet" href="/admin/css/dashboard.css">
+<link rel="stylesheet" href="/admin/css/reports.css">
+<link rel="stylesheet" href="/admin/css/sidebar.css?v=20261218-session-timeout">
+<link rel="stylesheet" href="/admin/css/drafts.css?v=20261220-drafts">
+<link rel="stylesheet" href="/css/error-modal.css">
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body class="auth-pending">
+
+<div class="auth-loader"><div class="spinner"></div></div>
+
+<header class="topbar">
+  <div class="topbar-heading">
+    <h1>Drafts</h1>
+    <p>Draft game yang belum dipublikasikan — termasuk salinan edit yang belum menyentuh data publik</p>
+  </div>
+  <div class="topbar-actions">
+    <a class="back-btn" href="/admin/editor"><span class="material-symbols-outlined" aria-hidden="true">add</span>Game Baru</a>
+  </div>
+</header>
+
+<main class="dash">
+  <section class="stats">
+    <div class="stat" aria-busy="true"><span class="material-symbols-outlined stat-icon">drafts</span>
+      <div><p>Total draft</p><h2 id="stTotal" class="stat-loading" role="status">Memuat…</h2><small>Semua draft tersimpan</small></div></div>
+    <div class="stat" aria-busy="true"><span class="material-symbols-outlined stat-icon">fiber_new</span>
+      <div><p>Game baru</p><h2 id="stNew" class="stat-loading" role="status">Memuat…</h2><small>Belum pernah dipublish</small></div></div>
+    <div class="stat" aria-busy="true"><span class="material-symbols-outlined stat-icon">edit_note</span>
+      <div><p>Edit game</p><h2 id="stEdit" class="stat-loading" role="status">Memuat…</h2><small>Salinan perubahan, belum live</small></div></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><h3>Daftar draft</h3><p>Diurutkan dari yang terakhir diubah</p></div>
+    </div>
+    <div class="report-filters draft-filters">
+      <label class="field search-field"><span class="material-symbols-outlined" aria-hidden="true">search</span>
+        <input id="fSearch" type="search" placeholder="Cari nama game atau konsol" aria-label="Cari draft"></label>
+      <select id="fType" class="field" aria-label="Filter tipe draft">
+        <option value="all">Semua tipe</option>
+        <option value="new">Game baru</option>
+        <option value="edit">Edit game</option>
+      </select>
+      <select id="fConsole" class="field" aria-label="Filter konsol">
+        <option value="all">Semua konsol</option>
+      </select>
+    </div>
+    <div id="draftList" aria-live="polite" aria-busy="true"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script defer src="/js/firebase-app.js"></script>
+<script defer src="/js/firebase-public.js"></script>
+<script defer src="/js/firebase-admin.js"></script>
+<script defer src="/js/auth.js?v=20261218-session-timeout"></script>
+<script defer src="/js/error-modal.js"></script>
+<script defer src="/js/emulator-config.js"></script>
+<script defer src="/admin/js/admin-utils.js"></script>
+<script defer src="/admin/js/draft-manager.js?v=20261220-drafts2"></script>
+<script defer src="/admin/js/sidebar.js"></script>
+<script defer src="/admin/js/drafts.js?v=20261220-drafts2"></script>
+</body>
+</html>

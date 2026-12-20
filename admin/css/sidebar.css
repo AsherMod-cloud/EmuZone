@@ -14,31 +14,38 @@
   width: var(--sidebar-width);
   display: flex;
   flex-direction: column;
-  background: #211f25;
-  border-right: 1px solid #3b3842;
+  background:
+    radial-gradient(320px 220px at 0% 0%, rgba(125,155,255,.12), transparent 65%),
+    radial-gradient(300px 200px at 100% 100%, rgba(34,211,238,.07), transparent 60%),
+    #1a1920;
+  border-right: 1px solid rgba(255,255,255,.08);
   color: #f5f5f5;
+  box-shadow: 18px 0 44px rgba(0,0,0,.28);
 }
 
 .admin-sidebar-brand {
   min-height: 70px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   padding: 18px 18px;
-  border-bottom: 1px solid #3b3842;
-  letter-spacing: .7px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  letter-spacing: .9px;
   font-size: 13px;
+  font-family: "Space Grotesk", sans-serif;
 }
 
 .admin-sidebar-mark {
   display: grid;
   place-items: center;
-  width: 25px;
-  height: 25px;
-  color: #1c1b1f;
-  background: #ff5d5d;
-  border-radius: 5px;
-  font-size: 15px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  color: #fff;
+  background: linear-gradient(135deg, #fb7185, #e11d48 55%, #7d9bff);
+  border-radius: 10px;
+  font-size: 16px;
+  box-shadow: 0 6px 16px rgba(225,29,72,.35);
 }
 
 .admin-sidebar-close {
@@ -71,42 +78,64 @@
 }
 
 .admin-sidebar-link {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
   gap: 11px;
-  min-height: 43px;
+  min-height: 44px;
   padding: 10px 12px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   color: #aaa7b0;
   font: inherit;
   font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
   text-align: left;
   cursor: pointer;
-  transition: color .18s ease, background .18s ease, border-color .18s ease;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
 }
 
 .admin-sidebar-link .material-symbols-outlined {
   font-size: 20px;
+  flex-shrink: 0;
 }
 
 .admin-sidebar-link:hover {
-  border-color: #3b3842;
+  border-color: rgba(255,255,255,.1);
   color: #f5f5f5;
-  background: #2a2730;
+  background: rgba(255,255,255,.045);
+  transform: translateX(2px);
 }
 
 .admin-sidebar-link.is-active {
-  border-color: rgba(107, 140, 255, .42);
-  background: rgba(107, 140, 255, .14);
-  color: #dce3ff;
+  border-color: rgba(125,155,255,.4);
+  background: linear-gradient(135deg, rgba(125,155,255,.2), rgba(34,211,238,.1));
+  color: #e6ecff;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(80,110,255,.18);
+}
+
+.admin-sidebar-link.is-active::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 22px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #7d9bff, #22d3ee);
 }
 
 .admin-sidebar-link.is-active .material-symbols-outlined {
-  color: #8da7ff;
+  color: #9db4ff;
+}
+.admin-sidebar-link:focus-visible {
+  outline: 2px solid #7d9bff;
+  outline-offset: 2px;
 }
 
 .admin-sidebar-footer {
@@ -129,11 +158,12 @@
   min-width: 44px;
   min-height: 44px;
   margin-right: 12px;
-  border: 1px solid #3b3842;
-  border-radius: 8px;
-  background: transparent;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 12px;
+  background: rgba(255,255,255,.03);
   color: #f5f5f5;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .admin-menu-toggle:hover,
@@ -153,6 +183,69 @@
 
 .admin-shell .auth-loader {
   z-index: 500;
+}
+
+.admin-session-timeout {
+  position: fixed;
+  z-index: 900;
+  right: 24px;
+  bottom: 24px;
+  width: min(380px, calc(100vw - 32px));
+  padding: 18px 20px;
+  border: 1px solid #5b4a2a;
+  border-left: 4px solid #c99a3e;
+  border-radius: 16px;
+  background: #242129;
+  color: #f5f5f5;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
+}
+
+.admin-session-timeout[hidden] {
+  display: none !important;
+}
+
+.admin-session-timeout strong {
+  display: block;
+  color: #e7bd69;
+  font-size: 14px;
+}
+
+.admin-session-timeout p {
+  margin: 8px 0 14px;
+  color: #c4c0ca;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-session-timeout [data-time-remaining] {
+  color: #f5f5f5;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+}
+
+.admin-session-timeout button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #c99a3e;
+  border-radius: 3px;
+  background: transparent;
+  color: #f5f5f5;
+  font: 600 12px "Space Grotesk", sans-serif;
+  cursor: pointer;
+}
+
+.admin-session-timeout button:hover,
+.admin-session-timeout button:focus-visible {
+  background: rgba(201, 154, 62, .14);
+  outline: 2px solid #c99a3e;
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .admin-session-timeout {
+    right: 16px;
+    bottom: 16px;
+  }
 }
 
 @media (max-width: 860px) {

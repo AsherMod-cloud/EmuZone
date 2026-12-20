@@ -3,6 +3,20 @@ guardAdminPage((user, profile) => initDashboard(profile));
 function initDashboard(profile) {
   const $ = id => document.getElementById(id);
   const fmt = n => Number(n || 0).toLocaleString("id-ID");
+
+  // Salam & tanggal header (elemen ada di dashboard.html, aman kalau absen).
+  const now = new Date();
+  const jam = now.getHours();
+  const salam = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 19 ? "Selamat sore" : "Selamat malam";
+  const nama = profile && profile.username ? ", " + profile.username : "";
+  const greetingEl = $("greeting");
+  if (greetingEl) greetingEl.textContent = salam + nama + " — berikut ringkasan aktivitas EmuZone hari ini.";
+  const datePill = $("todayDate");
+  const dateText = $("todayDateText");
+  if (datePill && dateText) {
+    dateText.textContent = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    datePill.hidden = false;
+  }
   const trafficRef = db.collection("traffic");
   let trafficDays = [];
   let range = 14;

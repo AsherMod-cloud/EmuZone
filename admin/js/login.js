@@ -12,6 +12,11 @@ const eyeClosed = toggleBtn.querySelector(".eye-closed");
 let turnstileToken = null;
 
 // ---------- Initialization ----------
+if (new URLSearchParams(window.location.search).get("reason") === "timeout") {
+    errorBox.textContent = "Sesi admin berakhir karena tidak ada aktivitas. Silakan login kembali.";
+    errorBox.classList.add("session-expired");
+}
+
 redirectIfLoggedIn();
 
 // ---------- Password Toggle ----------
@@ -45,6 +50,7 @@ loginBtn.addEventListener("click", async () => {
     const account = findAdminByLogin(identifier);
 
     errorBox.textContent = "";
+    errorBox.classList.remove("session-expired");
 
     // 1. Validasi Client-Side
     if (!account) {
@@ -70,17 +76,17 @@ loginBtn.addEventListener("click", async () => {
 
         if (!isLocalhost) {
             const verifyRes = await fetch("/api/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ turnstileToken })
-        });
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ turnstileToken })
+          });
 
         const verifyData = await verifyRes.json();
 
         if (!verifyData.success) {
             throw new Error(verifyData.error || "Verifikasi keamanan gagal.");
           }
-      }
+       }
 
         // 3. Firebase Authentication
         const remember = document.getElementById("rememberMe").checked;
@@ -96,6 +102,8 @@ loginBtn.addEventListener("click", async () => {
             await auth.signOut();
             throw new Error("AUTH_ACCOUNT_NOT_ALLOWED");
         }
+
+        clearAdminLastActivity(credential.user.uid);
 
         // 5. Sukses
         window.location.replace("/");

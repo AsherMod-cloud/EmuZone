@@ -13,6 +13,7 @@
       label: "CONTENT",
       items: [
         { href: "/admin/editor", icon: "sports_esports", text: "Games", path: "/admin/editor" },
+        { href: "/admin/drafts", icon: "drafts", text: "Drafts", path: "/admin/drafts" },
         { href: "/admin/roadmap", icon: "map", text: "Roadmap", path: "/admin/roadmap" }
       ]
     },

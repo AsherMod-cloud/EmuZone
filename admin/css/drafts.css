@@ -1,0 +1,37 @@
+/* Tambahan khusus halaman Drafts; dasar tema dari dashboard.css + reports.css */
+.draft-filters{grid-template-columns:1fr 180px 200px}
+.draft-table{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.draft-row{display:grid;grid-template-columns:1.6fr 1fr .9fr 1.1fr auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);font-size:14px}
+.draft-row:last-child{border-bottom:0}
+.draft-head{background:var(--surface-2);color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.draft-row:not(.draft-head):hover{background:var(--surface-2)}
+.d-title b{font-weight:600;overflow-wrap:anywhere}
+.d-title small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.badge.type-new{color:var(--primary-2);border-color:rgba(34,211,238,.4)}
+.badge.type-edit{color:var(--warn);border-color:rgba(251,191,36,.4)}
+.badge.mode-auto{color:var(--ok);border-color:rgba(52,211,153,.4)}
+.badge.mode-manual{color:var(--muted);border-color:rgba(255,255,255,.14)}
+.d-modified{color:var(--muted);font-size:12px}
+.d-modified i{display:none;font-style:normal}
+.d-act{display:flex;gap:8px;flex-wrap:wrap}
+.d-act .back-btn{padding:8px 12px;text-decoration:none}
+.d-act .back-btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+.d-act .back-btn:disabled{opacity:.55;cursor:default}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badges .badge{margin-left:0}
+
+@media(max-width:900px){
+  .draft-filters{grid-template-columns:1fr 1fr}
+  .search-field{grid-column:1/-1}
+  .draft-table{border:0;gap:10px}
+  .draft-head{display:none}
+  .draft-row{grid-template-columns:1fr auto;border:1px solid var(--border);border-radius:14px;background:var(--bg);gap:6px 12px}
+  .draft-row:last-child{border-bottom:1px solid var(--border)}
+  .d-badges{grid-column:1}
+  .d-modified{grid-column:1/-1}
+  .d-act{grid-column:1/-1}
+  .d-act .back-btn{flex:1;justify-content:center;min-height:44px}
+}
+@media(max-width:560px){
+  .draft-filters{grid-template-columns:1fr}
+}

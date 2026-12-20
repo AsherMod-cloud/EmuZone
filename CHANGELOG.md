@@ -1,3 +1,35 @@
+## 2026-12-20
+
+### Added — Game Drafts (Auto & Manual)
+
+- Menambahkan draft game di Firestore (`gameDrafts`) dengan dua mode: **Auto Draft** (toggle di editor, tersimpan otomatis ~1,5 detik setelah perubahan) dan **Save Draft manual** (tombol di sebelah Save Game).
+- Menambahkan halaman Draft Manager (`/admin/drafts`) dengan daftar draft, pencarian nama/konsol, filter tipe (Game Baru/Edit Game) & konsol, Last Modified, Continue Editing, Publish, dan Delete Draft.
+- Draft edit disimpan sebagai salinan perubahan di `gameDrafts` dan **tidak mengubah data publik** sampai Save Game/Publish ditekan; setelah publish berhasil, draft otomatis dihapus.
+- Membuka game yang punya draft edit akan menawarkan untuk melanjutkan draft tersebut.
+- Catatan deploy: Firestore Rules harus mengizinkan hanya admin (UID owner) membaca/menulis collection `gameDrafts`, dan menolak akses publik.
+- Perbaikan error `permission-denied` di halaman Drafts: rule `gameDrafts` sempat terpasang **di dalam** `match /reports/{id}` (path menjadi `/reports/{id}/gameDrafts/{id}`) sehingga query top-level `/gameDrafts` selalu ditolak. Rule harus menjadi blok top-level sejajar `/reports`:
+  ```
+  match /gameDrafts/{id} {
+    allow read, write: if isAdmin();
+  }
+  ```
+- Halaman Drafts sekarang menampilkan kode error Firestore asli (mis. `permission-denied`) di UI & Console untuk memudahkan diagnosis; `DraftManager.listDrafts` punya fallback tanpa `orderBy` bila terjadi `failed-precondition`.
+
+## 2026-12-18
+
+### Added — Admin Session Timeout
+
+- Menambahkan auto-logout admin setelah 30 menit tanpa aktivitas, dengan peringatan dan tombol “Tetap login” pada 2 menit terakhir.
+- Menyimpan timestamp aktivitas lokal agar batas idle tetap konsisten saat berpindah halaman admin; login kembali memulai timer baru.
+- Menampilkan pesan sesi berakhir di halaman login setelah timeout.
+
+## 2026-12-16
+
+### Fixed — Tampilan Mobile Roadmap
+
+- Menumpuk judul item dan status pada dua baris khusus layar dengan lebar maksimal 540px; layout desktop tidak berubah.
+- Menambahkan versi pada URL stylesheet roadmap agar browser mengambil CSS terbaru setelah deploy.
+
 ## 2026-12-15
 
 ### Added — Hitung Harian dan Filter Tanggal
@@ -13,6 +45,7 @@
 ## 2026-12-14
 
 ### Added — Halaman Game Terbaru
+
 - Menambahkan halaman `/new-games` dengan katalog Firestore berurutan `createdAt` terbaru, kartu game, filter konsol, dan paginasi cursor Load More (15 game per halaman).
 - Menambahkan notice homepage yang hanya tampil saat ada game lebih baru dari penanda kunjungan terakhir; notice dapat ditutup dan statusnya disimpan per ID game di `localStorage`.
 - Menambahkan URL `/new-games` ke sitemap statis.
@@ -20,6 +53,7 @@
 ## 2026-12-01
 
 ### Fixed — Phase 3 Stability
+
 - Removed the duplicate global `guardAdminPage` implementation from `js/error-modal.js`; admin authorization now has one canonical implementation in `js/auth.js`.
 - Added clear Firebase Compat dependency validation and idempotent initialization guards for the shared app, public Firestore layer, and admin Auth layer.
 - Restored `js/emulator-config.js` to the homepage dependency chain; `script.js` uses its search-index helpers (`generateTitleWords`, `generateTitleSubstrings`, and `buildGameSearchFields`).
@@ -28,6 +62,7 @@
 ## 2026-11-29
 
 ### Performance — Phase 3
+
 - Added `defer` to external scripts so HTML parsing can continue while scripts download; execution order remains unchanged.
 - Split Firebase initialization, public Firestore data, and admin authentication into separate files. The search page no longer downloads Firebase Auth; the login page no longer downloads Firestore.
 - Removed the editor's invalid, unused homepage script reference.
@@ -36,6 +71,7 @@
 ## 2026-11-27
 
 ### Performance
+
 - **Homepage:** Mengurangi dua aggregation count menjadi satu count katalog; jumlah hasil filter memakai paginasi tanpa request count tambahan.
 - **Pencarian:** Menghindari lookup ID/slug untuk kueri judul biasa, memakai satu indeks utama, dan membatasi kandidat hingga 100 game. Indeks lama hanya dicoba bila indeks substring tidak menemukan kandidat.
 - **Dashboard:** Mengambil maksimal 100 game terbaru dengan urutan `createdAt`, memakai aggregation count untuk total dan tambahan mingguan, serta menghitung distribusi platform/status dari sampel terbaru.
@@ -43,6 +79,7 @@
 ## 2026-11-12
 
 ### Added
+
 - **Age Gate Modal (18+):** Menambahkan peringatan konten dewasa pada halaman detail game.
   - Modal akan otomatis muncul jika game memiliki genre "Adult" atau "18+".
   - Konten di belakang modal di-*blur* (diberikan efek blur) dan tidak bisa di-*scroll* sampai user memberikan konfirmasi.
@@ -50,22 +87,26 @@
   - Menggunakan `sessionStorage` untuk menyimpan status persetujuan, sehingga user tidak perlu mengonfirmasi ulang di setiap halaman game 18+ selama sesi browser yang sama.
 
 ### Changed
+
 - **Update SEO Function (`functions/game.js`):** 
   - Menambahkan injeksi `contentRating` (schema.org: `AdultContentConsidered`) pada JSON-LD `VideoGame` jika game terdeteksi memiliki genre 18+.
   - *(Opsional)* Menambahkan prefix `[18+]` pada `<title>` dan meta description untuk game dewasa agar transparan di hasil pencarian Google.
 
 ### Notes
+
 - **Rencana Selanjutnya:** Fitur *Multi-Genre* (memecah "Action Adventure" menjadi "Action" & "Adventure" menggunakan sistem Tag/Checkbox) ditunda ke pembaruan berikutnya. Untuk saat ini, Age Gate berjalan dengan mengecek kata kunci "18+" atau "Adult" pada *string* genre yang ada.
 
 ## 2026-11-11
 
 ### Added
+
 - **Progressive Web App (PWA) untuk Admin & Publik:**
   - Menambahkan konfigurasi PWA terpisah untuk halaman admin (`/admin/manifest.json` & `/admin/admin-sw.js`). Admin sekarang bisa meng-*install* Dashboard langsung ke *home screen* HP tanpa harus lewat homepage.
   - Menambahkan `site.webmanifest` dan `favicon.ico` di root directory untuk mendukung PWA di sisi publik.
 - **Favicon & Manifest Tags:** Menambahkan tag `<link rel="manifest">`, `apple-touch-icon`, dan favicon ke seluruh halaman HTML utama dan admin agar tampilan tab browser dan *install prompt* konsisten.
 
 ### Changed
+
 - **Update Format Notifikasi Telegram:** Memperbarui *payload* pesan di `functions/api/feedback.js` agar tampilannya jauh lebih rapi dan profesional.
   - Menggunakan *separator line* (`━━━`), `<b>` untuk *bold*, dan `<i>` untuk teks miring.
   - Menambahkan fitur *mapping* kategori laporan (misal: `not_playable` menjadi "Tidak Bisa Dimainkan").
@@ -73,15 +114,18 @@
 - **Alur Kerja Editor:** Setelah berhasil menyimpan game (Save) atau membatalkan (Cancel/Back), halaman editor sekarang otomatis mengarahkan kembali ke `/admin/dashboard` alih-alih ke homepage publik. Ini menjaga admin tetap berada di dalam area kerja (workspace).
 
 ### Fixed
+
 - **Fixed Bug Duplikat Game (`game.js`):** Menambahkan sanitasi data (menghapus field `undefined` seperti `edition` atau `version` yang kosong) sebelum menyalin ke Firestore. Juga menghapus `id` lama pada objek salinan agar Firestore tidak kebingungan dan melempar error `Unsupported field value: undefined`.
 - **Fixed Tombol Report Game Tidak Berfungsi:** Menambahkan logika dinamis pada atribut `required` di `feedback.js`. Saat mode "Request" aktif, field "Judul" wajib diisi. Saat mode "Report" aktif, field "Judul" tidak wajib diisi (karena memang disembunyikan), sehingga form tidak lagi *silent crash* saat disubmit.
 
 ### Security
+
 - **Pencegahan Error Telegram:** Menambahkan fungsi `escapeTgHtml()` pada `functions/api/feedback.js` untuk meng-*escape* karakter khusus (`<`, `>`, `&`) dari input user. Ini mencegah pesan notifikasi Telegram gagal terkirim (400 Bad Request) jika user mengetik karakter yang dianggap *tag* HTML oleh API Telegram.
 
 ## 2026-10-31
 
 ### Added
+
 - **Unified Feedback System:** Menambahkan form Request Game dan Report Game yang reusable di seluruh halaman menggunakan modal dinamis (`js/feedback.js`).
 - **Feedback API Endpoint (`functions/api/feedback.js`):** Endpoint Cloudflare Functions untuk menerima data feedback, menyimpannya ke Firestore, dan mengirim notifikasi real-time ke Telegram Admin.
 - **Modul Retensi Terpadu (`js/report-retention.js`):** Modul independen untuk menghitung masa aktif data dengan masa retensi otomatis 15 hari. Modul ini sekarang digunakan untuk **Request** dan **Report**.
@@ -90,6 +134,7 @@
 - **Firestore Security Rules:** Menambahkan aturan ketat untuk collection `requests` dan `reports`.
 
 ### Changed
+
 - **Peningkatan UI/UX Modal Feedback:** Form Request dan Report sekarang tampil dalam satu modal yang beradaptasi secara dinamis berdasarkan tipe aksi.
 - **Posisi Tombol Request Game:** Dipindahkan ke area dekat kolom pencarian katalog.
 - **Posisi Tombol Report Game:** Ditempatkan di bawah bagian unduhan emulator pada halaman detail game.
@@ -97,12 +142,14 @@
 - **Empty Search Results:** Menambahkan tombol aksi langsung (Call-to-Action) untuk melakukan Request Game saat hasil pencarian kosong.
 
 ### Security
+
 - Menyiapkan *Environment Variables* di Cloudflare Pages untuk `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_ID`, dan kredensial API Cloudflare.
 - Mencegah *spam* atau *malicious input* pada form feedback dengan validasi tipe data di CF Function dan Firestore Rules.
 
 ## 2026-10-26
 
 ### Added
+
 - **Admin Dashboard (`/admin/dashboard.html`):** Halaman pusat kendali admin baru yang menampilkan ringkasan statistik (Kunjungan, Total Game, Status Game, Traffic Chart, Game Terbaru, dan Request User).
 - **Cloudflare Analytics API Endpoint (`functions/api/stats.js`):** Endpoint server-side untuk mengambil data kunjungan (Visits & Pageviews) yang lebih akurat langsung dari CF GraphQL API.
 - **Cloudflare Turnstile & Server-side Rate Limiting pada Login:**
@@ -113,6 +160,7 @@
 - **Firestore Security Rules:** Mengimplementasikan aturan keamanan database untuk `games`, `traffic`, `requests`, dan `roadmap`.
 
 ### Changed
+
 - **Alur Admin Baru (One-Stop Admin):** Navigasi admin dipusatkan ke Dashboard. Tombol "Tambah Game" dan "Notepad/Roadmap" dihapus dari `index.html` dan dipindahkan ke halaman Dashboard.
 - **Update Redirect Alur Admin:** Proses login yang berhasil, setelah save/cancel game di Editor, dan tombol back di Roadmap sekarang otomatis mengarah kembali ke `/admin/dashboard.html` (bukan ke homepage).
 - **Restrukturisasi Folder Admin:** Memindahkan seluruh halaman internal (`editor.html`, `login.html`, dan `roadmap.html`) ke dalam folder `admin/` serta memindahkan aset khusus admin ke `admin/css/` dan `admin/js/`.
@@ -123,23 +171,28 @@
 - **Rename file `Login.html` menjadi `login.html`** (huruf kecil) dan memindahkannya ke folder `admin/` untuk menyesuaikan standar penamaan URL yang lebih rapi.
 
 ### Removed
+
 - **Menghapus seluruh logika rate limiting berbasis `localStorage`** di `login.js` (fungsi `readLoginRateLimit`, `writeLoginRateLimit`, `recordLoginFailure`, dll) karena sudah digantikan oleh sistem server-side yang jauh lebih aman.
 
 ### Fixed
+
 - Memperbarui *canonical URL* dan *internal links* di fungsi SEO (`functions/game.js`) agar konsisten dengan format Clean URL.
 - Memperbarui semua instruksi redirect di JavaScript (`auth.js`, `login.js`, `editor.js`, `game.js`, `roadmap.js`).
 - Menambahkan aturan di `robots.txt` untuk mengecualikan seluruh workspace `/admin/` dari proses *crawling* mesin pencari agar halaman internal tidak terindeks.
 
 ### Security
+
 - **Peningkatan keamanan signifikan:** Rate limit di `localStorage` sangat rentan di-*bypass*. Dengan CF Functions + KV, rate limit dihitung berdasarkan IP Address di edge network dan tidak bisa dimanipulasi dari sisi client.
 - Menambahkan proteksi bot berlapis (Turnstile Challenge) sebelum bot bisa menebak password.
 
 ### Notes
+
 - **Konfigurasi Cloudflare:** Fitur keamanan login dan stats API membutuhkan binding KV Namespace (`RATE_LIMIT_KV`) dan Environment Variables (`TURNSTILE_SECRET_KEY`, `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `CF_SITE_TAG`) yang di-set di dashboard Cloudflare Pages.
 
 ## 2026-10-25
 
 ### Added
+
 - **Cloudflare Turnstile & Server-side Rate Limiting pada Login:**
   - Menambahkan widget Cloudflare Turnstile pada `login.html` untuk mencegah serangan bot / brute-force otomatis.
   - Menambahkan Cloudflare Pages Function (`functions/api/login.js`) sebagai *gatekeeper* sebelum request masuk ke Firebase Auth.
@@ -147,6 +200,7 @@
   - Verifikasi token Turnstile di sisi server via API `siteverify` Cloudflare sebelum mengizinkan autentikasi Firebase.
 
 ### Changed
+
 - **Restrukturisasi Folder Admin:** Memindahkan seluruh halaman internal (`editor.html`, `login.html`, dan `roadmap.html`) ke dalam folder `admin/` serta memindahkan aset khusus admin ke `admin/css/` dan `admin/js/`.
 - **Update Path Aset:** Menyesuaikan seluruh *relative asset paths* untuk file di dalam folder admin. File *shared* (Firebase, auth, emulator-config, error-modal) tetap berada di root folder `js/` dan `css/` dan diakses menggunakan *absolute path* (contoh: `/js/auth.js`).
 - **Implementasi Clean URL secara menyeluruh:** Menghapus ekstensi `.html` dari semua tautan internal, form action, dan JavaScript redirect (`window.location.href` / `replace`).
@@ -157,18 +211,22 @@
 - Jika proses login gagal, widget Turnstile otomatis di-*reset* agar user bisa mencoba lagi tanpa harus reload halaman.
 
 ### Removed
+
 - **Menghapus seluruh logika rate limiting berbasis `localStorage`** di `login.js` (fungsi `readLoginRateLimit`, `writeLoginRateLimit`, `recordLoginFailure`, dll) karena sudah digantikan oleh sistem server-side yang jauh lebih aman.
 
 ### Fixed
+
 - Memperbarui *canonical URL* dan *internal links* di dalam fungsi SEO (`functions/game.js`) agar konsisten dengan format Clean URL.
 - Memperbarui semua instruksi redirect di JavaScript (`auth.js`, `login.js`, `editor.js`, `game.js`, `roadmap.js`) dan tag `<a href="...">` di seluruh HTML.
 
 ### Security
+
 - **Peningkatan keamanan signifikan:** Rate limit di `localStorage` sangat rentan di-*bypass* (user tinggal clear cache / pakai Incognito). Dengan CF Functions + KV, rate limit dihitung berdasarkan IP Address di edge network dan tidak bisa dimanipulasi dari sisi client.
 - Menambahkan proteksi bot berlapis (Turnstile Challenge) sebelum bot bisa menebak password.
 - **Update `robots.txt`:** Menambahkan aturan untuk mengecualikan seluruh workspace `/admin/` dari proses *crawling* mesin pencari agar halaman internal tidak terindeks.
 
 ### Notes
+
 - **Konfigurasi Cloudflare:** Fitur keamanan login membutuhkan binding KV Namespace dengan nama `RATE_LIMIT_KV` dan Environment Variable `TURNSTILE_SECRET_KEY` yang di-set di dashboard Cloudflare Pages.
 - **Kenapa tetap pakai Cloudflare Pages?** Fitur *Clean URL* bawaan CF sangat memudahkan karena tidak perlu mengonfigurasi `_redirects` manual, dan CF tetap bisa menyajikan file statis (seperti `sitemap.xml` dan `robots.txt`) di root directory secara bersamaan tanpa bentrok dengan sistem routing Functions.
 
@@ -243,6 +301,7 @@
 - **OG image vs SEO:** OG image tetap di-inject (untuk preview sosial media), tapi tidak memengaruhi ranking Google. Yang memengaruhi SEO: `<title>`, `<meta name="description">`, JSON-LD, dan konten halaman.
 
 ### Removed
+
 - Removed `functions/sitemap.xml.js`, `functions/robots.txt.js`, and the sitemap-only helper `functions/_seo-data.js`.
 
 ## 2026-10-11

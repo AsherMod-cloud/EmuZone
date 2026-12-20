@@ -218,6 +218,12 @@ button:disabled{
     padding:10px 14px;
 }
 
+#errorBox.session-expired {
+    color:var(--amber);
+    background:rgba(201,154,62,0.12);
+    border-color:var(--amber);
+}
+
 .back-home{
 
     display:block;
