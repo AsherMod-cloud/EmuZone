@@ -126,33 +126,34 @@ loginBtn.addEventListener("click", async () => {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ turnstileToken })
-          });
+            });
 
-        // Body bisa kosong/HTML (404/500/gangguan gateway) — jangan langsung .json()
-        const rawVerifyBody = await verifyRes.text();
-        let verifyData = null;
-        try {
-            verifyData = rawVerifyBody.trim() ? JSON.parse(rawVerifyBody) : null;
-        } catch (parseErr) {
-            throw codedError(
-                verifyRes.status === 404 ? "VERIFY_NOT_FOUND" : "VERIFY_INVALID_RESPONSE",
-                verifyRes.status === 404 ? "Endpoint verifikasi tidak ditemukan" : "Respons verifikasi bukan JSON valid"
-            );
-        }
+            // Body bisa kosong/HTML (404/500/gangguan gateway) — jangan langsung .json()
+            const rawVerifyBody = await verifyRes.text();
+            let verifyData = null;
+            try {
+                verifyData = rawVerifyBody.trim() ? JSON.parse(rawVerifyBody) : null;
+            } catch (parseErr) {
+                throw codedError(
+                    verifyRes.status === 404 ? "VERIFY_NOT_FOUND" : "VERIFY_INVALID_RESPONSE",
+                    verifyRes.status === 404 ? "Endpoint verifikasi tidak ditemukan" : "Respons verifikasi bukan JSON valid"
+                );
+            }
 
-        if (!verifyRes.ok || !verifyData || !verifyData.success) {
-            const codeByStatus = {
-                400: "VERIFY_BAD_REQUEST",
-                403: "VERIFY_FAILED",
-                404: "VERIFY_NOT_FOUND",
-                429: "VERIFY_RATE_LIMITED"
-            };
-            const err = codedError(
-                codeByStatus[verifyRes.status] || (verifyRes.status >= 500 ? "VERIFY_SERVER_ERROR" : "VERIFY_FAILED"),
-                (verifyData && verifyData.error) || "Verifikasi keamanan gagal."
-            );
-            err.status = verifyRes.status;
-            throw err;
+            if (!verifyRes.ok || !verifyData || !verifyData.success) {
+                const codeByStatus = {
+                    400: "VERIFY_BAD_REQUEST",
+                    403: "VERIFY_FAILED",
+                    404: "VERIFY_NOT_FOUND",
+                    429: "VERIFY_RATE_LIMITED"
+                };
+                const err = codedError(
+                    codeByStatus[verifyRes.status] || (verifyRes.status >= 500 ? "VERIFY_SERVER_ERROR" : "VERIFY_FAILED"),
+                    (verifyData && verifyData.error) || "Verifikasi keamanan gagal."
+                );
+                err.status = verifyRes.status;
+                throw err;
+            }
         }
 
         // 3. Firebase Authentication
