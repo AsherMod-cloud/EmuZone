@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/styles.css">
-<link rel="stylesheet" href="/admin/css/login.css">
+<link rel="stylesheet" href="/admin/css/login.css?v=20261218-session-timeout">
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
@@ -97,7 +97,7 @@
     </div>
 
     <div class="cf-turnstile" 
-         data-sitekey="0x4AAAAAAFkLR-8PGY2yoXnn" 
+         data-sitekey="0x4AAAAAAG19pDNvFcbGb3jp" 
          data-callback="onTurnstileSuccess"
          style="margin-bottom: 15px;">
     </div>
@@ -109,7 +109,7 @@
         <span id="loginBtnText">Login</span>
     </button>
 
-    <div id="errorBox"></div>
+    <div id="errorBox" role="alert" aria-live="polite"></div>
 
     <a href="/" class="back-home">
         ← Kembali ke Homepage
@@ -132,8 +132,8 @@
 
 <script defer src="/js/firebase-app.js"></script>
 <script defer src="/js/firebase-admin.js"></script>
-<script defer src="/js/auth.js"></script>
-<script defer src="/admin/js/login.js"></script>
+<script defer src="/js/auth.js?v=20261221-login-timeout"></script>
+<script defer src="/admin/js/login.js?v=20261221-login-timeout"></script>
 
 </body>
 </html>

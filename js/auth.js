@@ -51,8 +51,8 @@ function redirectToLogin(reason) {
     window.location.replace(`/admin/login${query}`);
 }
 
-const ADMIN_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-const ADMIN_IDLE_WARNING_MS = 2 * 60 * 1000;
+const ADMIN_IDLE_TIMEOUT_MS = 60 * 60 * 1000;
+const ADMIN_IDLE_WARNING_MS = 5 * 60 * 1000;
 const ADMIN_ACTIVITY_WRITE_INTERVAL_MS = 5000;
 
 function adminActivityStorageKey(uid) {
