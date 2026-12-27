@@ -414,10 +414,18 @@
     };
   }
 
+  const SAFE_SERVER_ERRORS = new Set([
+    "Terjadi kesalahan server. Coba lagi beberapa saat lagi.",
+    "Layanan verifikasi keamanan sedang tidak tersedia. Coba lagi nanti.",
+    "Verifikasi keamanan gagal diproses. Coba lagi.",
+    "Verifikasi keamanan tidak dapat diproses. Coba lagi.",
+    "Verifikasi keamanan terlalu lama. Coba lagi."
+  ]);
+
   function createRequestError(status, serverMessage) {
     const error = new Error("request_failed");
     error.status = status;
-    error.serverMessage = typeof serverMessage === "string" ? serverMessage : "";
+    error.serverMessage = typeof serverMessage === "string" ? serverMessage.trim().slice(0, 200) : "";
     return error;
   }
 
@@ -444,6 +452,7 @@
       return serverMessage || "Terlalu banyak pengiriman. Coba lagi beberapa menit lagi.";
     }
     if (status >= 500) {
+      if (serverMessage && SAFE_SERVER_ERRORS.has(serverMessage)) return serverMessage;
       return "Server sedang bermasalah. Coba lagi beberapa saat lagi.";
     }
     return serverMessage || "Terjadi kesalahan. Coba lagi.";
