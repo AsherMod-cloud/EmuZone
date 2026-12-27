@@ -401,7 +401,16 @@ async function saveFeedback(env, type, data) {
     }
 
     if (!fsRes.ok) {
-        console.error("Firestore write rejected with status:", fsRes.status);
+        let detail = "";
+        try {
+            const errData = await fsRes.json();
+            if (errData && errData.error) {
+                detail = ` ${errData.error.status || "ERROR"}: ${String(errData.error.message || "").slice(0, 160)}`;
+            }
+        } catch {
+            detail = "";
+        }
+        console.error("Firestore write rejected with status:", fsRes.status + detail);
         throw new Error("firestore_write_failed");
     }
 
