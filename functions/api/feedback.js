@@ -12,8 +12,8 @@ const TELEGRAM_TIMEOUT_MS = 8000;
 
 const IDEMPOTENCY_TTL_SECONDS = 300;
 const RATE_LIMIT = {
-    request: { max: 3, windowMs: 10 * 60 * 1000 },
-    report: { max: 5, windowMs: 10 * 60 * 1000 }
+    request: { attemptMax: 20, submitMax: 5, windowMs: 10 * 60 * 1000 },
+    report: { attemptMax: 20, submitMax: 10, windowMs: 10 * 60 * 1000 }
 };
 
 // Sama dengan daftar platform aktif di js/script.js (CONSOLE_LIST).
@@ -165,18 +165,18 @@ function cleanupMemoryStore(store, now) {
     }
 }
 
-async function consumeRateLimit(env, type, ip) {
-    const limit = RATE_LIMIT[type];
+async function consumeRateLimit(env, bucket, type, ip, max, windowMs) {
     const now = Date.now();
-    const windowStart = now - limit.windowMs;
+    const windowStart = now - windowMs;
     const retryAfterFrom = timestamps => {
         const oldest = Math.min(...timestamps);
-        return Math.max(1, Math.ceil((oldest + limit.windowMs - now) / 1000));
+        return Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
     };
 
     const kv = getKv(env);
     if (kv) {
-        const key = `feedback_rl:${type}:${ip}`;
+        // Prefix v2: memisahkan bucket dari implementasi rate limit sebelumnya.
+        const key = `feedback_v2_rl:${bucket}:${type}:${ip}`;
         try {
             const raw = await kv.get(key);
             let timestamps = [];
@@ -188,32 +188,32 @@ async function consumeRateLimit(env, type, ip) {
             } catch {
                 timestamps = [];
             }
-            if (timestamps.length >= limit.max) {
+            if (timestamps.length >= max) {
                 return { allowed: false, retryAfter: retryAfterFrom(timestamps) };
             }
             timestamps.push(now);
             await kv.put(key, JSON.stringify(timestamps), {
-                expirationTtl: Math.ceil(limit.windowMs / 1000) + 60
+                expirationTtl: Math.ceil(windowMs / 1000) + 60
             });
             return { allowed: true };
         } catch (err) {
-            console.error("Rate limit KV error, memakai fallback in-memory:", err && err.message);
+            console.error("Rate limit KV error, memakai fallback in-memory:", err && err.name ? err.name : "unknown_error");
         }
     }
 
     cleanupMemoryStore(memoryRateLimit, now);
-    const key = `${type}:${ip}`;
+    const key = `${bucket}:${type}:${ip}`;
     const entry = memoryRateLimit.get(key);
     const timestamps = entry && entry.expiresAt > now
         ? entry.timestamps.filter(value => value > windowStart)
         : [];
-    if (timestamps.length >= limit.max) {
+    if (timestamps.length >= max) {
         return { allowed: false, retryAfter: retryAfterFrom(timestamps) };
     }
     timestamps.push(now);
     memoryRateLimit.set(key, {
         timestamps,
-        expiresAt: now + limit.windowMs
+        expiresAt: now + windowMs
     });
     return { allowed: true };
 }
@@ -485,12 +485,15 @@ export async function onRequestPost(context) {
             idempotencyClaimed = true;
         }
 
-        const rate = await consumeRateLimit(env, type, ip);
-        if (!rate.allowed) {
+        const limits = RATE_LIMIT[type];
+
+        // Batas percobaan: menahan spam request mentah, tetapi tidak menghabiskan kuota submission.
+        const attempt = await consumeRateLimit(env, "attempt", type, ip, limits.attemptMax, limits.windowMs);
+        if (!attempt.allowed) {
             return jsonResponse(
-                { success: false, error: "Terlalu banyak pengiriman. Coba lagi beberapa menit lagi." },
+                { success: false, error: "Terlalu banyak percobaan pengiriman. Coba lagi beberapa menit lagi." },
                 429,
-                { "Retry-After": String(rate.retryAfter) }
+                { "Retry-After": String(attempt.retryAfter) }
             );
         }
 
@@ -504,6 +507,16 @@ export async function onRequestPost(context) {
         const verification = await verifyTurnstile(env, token, ip);
         if (!verification.ok) {
             throw new HttpError(verification.status, verification.error);
+        }
+
+        // Kuota submission hanya dihitung setelah Turnstile berhasil diverifikasi.
+        const rate = await consumeRateLimit(env, "submit", type, ip, limits.submitMax, limits.windowMs);
+        if (!rate.allowed) {
+            return jsonResponse(
+                { success: false, error: "Terlalu banyak pengiriman. Coba lagi beberapa menit lagi." },
+                429,
+                { "Retry-After": String(rate.retryAfter) }
+            );
         }
 
         await saveFeedback(env, type, data);
