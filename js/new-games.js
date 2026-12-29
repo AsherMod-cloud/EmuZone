@@ -2,15 +2,12 @@
   "use strict";
 
   const PAGE_SIZE = 15;
-  const FALLBACK_CONSOLES = [
-    "PS1", "PS2", "PS3", "PSP", "PS Vita", "NES", "SNES",
-    "Game Boy", "Game Boy Color", "Game Boy Advance", "Nintendo DS",
-    "Nintendo 3DS", "Nintendo 64", "GameCube", "Wii", "Wii U",
-    "Nintendo Switch", "Master System", "Game Gear", "Mega Drive / Genesis",
-    "Sega Saturn", "Dreamcast", "Arcade", "Neo Geo", "Gamehub", "Joiplay",
-    "PC", "Android"
-  ].map(name => ({ name, active: true }));
-  const chipRow = document.getElementById("newGamesChipRow");
+  const ALL_CONSOLES = "all";
+  const SORT_NEWEST = "newest";
+  const SORT_OLDEST = "oldest";
+  const catalog = window.EmuZoneCatalog;
+  const consoleSelect = document.getElementById("newGamesConsole");
+  const sortSelect = document.getElementById("newGamesSort");
   const grid = document.getElementById("newGamesGrid");
   const countLabel = document.getElementById("newGamesCount");
   const sectionTitle = document.getElementById("newGamesSectionTitle");
@@ -24,81 +21,20 @@
   const clearDateButton = document.getElementById("newGamesClearDate");
   const state = window.EmuZoneNewGamesState;
 
-  if (!chipRow || !grid || !window.gamesRef || !state) return;
+  if (!catalog || !consoleSelect || !sortSelect || !grid || !window.gamesRef || !state) return;
 
-  let activeConsole = "all";
+  let activeConsole = ALL_CONSOLES;
+  let activeSort = SORT_NEWEST;
   let activeDate = "";
-  let games = [];
-  let lastVisibleDoc = null;
-  let hasMore = false;
+  let allGames = [];
+  let hasLoaded = false;
+  let loadError = "";
   let isLoading = false;
-  let queryVersion = 0;
+  let visibleCount = PAGE_SIZE;
+  const discoveredConsoles = new Set();
 
   function canonicalConsole(value) {
-    return typeof canonicalConsoleName === "function"
-      ? canonicalConsoleName(value)
-      : String(value || "").trim();
-  }
-
-  function normalizeConsole(value) {
-    return typeof normalizeConsoleName === "function"
-      ? normalizeConsoleName(value)
-      : String(value || "").trim().toLocaleLowerCase("id-ID");
-  }
-
-  function safeText(value) {
-    return typeof escapeHtml === "function"
-      ? escapeHtml(String(value ?? ""))
-      : String(value ?? "").replace(/[&<>"']/g, character => ({
-          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
-        })[character]);
-  }
-
-  function queryFor(consoleName) {
-    let query = gamesRef;
-    if (consoleName !== "all") {
-      query = query.where("console", "==", canonicalConsole(consoleName));
-    }
-
-    if (activeDate) {
-      const range = state.dateRange(activeDate);
-      const timestamp = window.firebase?.firestore?.Timestamp;
-      if (!range || !timestamp || typeof timestamp.fromDate !== "function") {
-        throw new Error("Filter tanggal tidak dapat disiapkan.");
-      }
-      query = query
-        .where("createdAt", ">=", timestamp.fromDate(range.start))
-        .where("createdAt", "<", timestamp.fromDate(range.end));
-    }
-
-    return query.orderBy("createdAt", "desc");
-  }
-
-  function updateSectionTitle() {
-    let heading = activeConsole === "all"
-      ? "Semua game terbaru"
-      : `Game terbaru — ${activeConsole}`;
-    if (activeDate) {
-      const date = new Date(`${activeDate}T12:00:00+07:00`);
-      const formattedDate = new Intl.DateTimeFormat("id-ID", {
-        day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta"
-      }).format(date);
-      heading += ` — ${formattedDate}`;
-    }
-    sectionTitle.textContent = heading;
-  }
-
-  function formatDate(game) {
-    const timestamp = game.createdAt;
-    let date = null;
-    if (timestamp && typeof timestamp.toDate === "function") date = timestamp.toDate();
-    else if (timestamp && Number.isFinite(Number(timestamp.seconds))) {
-      date = new Date(Number(timestamp.seconds) * 1000);
-    }
-    if (!date || Number.isNaN(date.getTime())) return "Tanggal tidak tersedia";
-    return new Intl.DateTimeFormat("id-ID", {
-      day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta"
-    }).format(date);
+    return catalog.canonicalConsoleName(value);
   }
 
   function safeImageUrl(value) {
@@ -110,35 +46,122 @@
     return "";
   }
 
-  function colorForConsole(consoleName) {
-    if (typeof colorFor === "function") return colorFor(consoleName);
-    const palette = ["var(--red)", "var(--purple)", "var(--blue)", "var(--amber)", "var(--green)"];
-    let hash = 0;
-    for (const character of String(consoleName || "Lainnya")) {
-      hash = (hash * 31 + character.charCodeAt(0)) % palette.length;
+  function formatLongDate(dateKey) {
+    const date = new Date(`${dateKey}T12:00:00+07:00`);
+    if (Number.isNaN(date.getTime())) return dateKey;
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta"
+    }).format(date);
+  }
+
+  function formatDate(game) {
+    const date = catalog.toDate(game?.createdAt);
+    if (!date) return "Tanggal tidak tersedia";
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta"
+    }).format(date);
+  }
+
+  function rememberConsoles(games) {
+    games.forEach(game => {
+      const name = canonicalConsole(game?.console);
+      if (name) discoveredConsoles.add(name);
+    });
+  }
+
+  function renderConsoleSelect() {
+    const extraGames = [...discoveredConsoles].map(consoleName => ({
+      console: consoleName
+    }));
+    const consoles = catalog.getConsoleOptions(extraGames);
+
+    const selected = catalog.fillConsoleSelect(consoleSelect, {
+      consoles,
+      leadingOptions: [{ label: "SEMUA KONSOL", value: ALL_CONSOLES }],
+      selected: activeConsole
+    });
+
+    if (selected !== activeConsole) {
+      activeConsole = selected || ALL_CONSOLES;
     }
-    return palette[hash];
+  }
+
+  function getActiveDateRange() {
+    if (!activeDate) return null;
+    return state.dateRange(activeDate);
+  }
+
+  function getFilteredGames() {
+    let list = catalog.filterGamesByConsole(allGames, activeConsole);
+    const range = getActiveDateRange();
+    if (range) list = catalog.filterGamesByDateRange(list, range);
+    return catalog.sortGamesByCreatedAt(
+      list,
+      activeSort === SORT_OLDEST ? "asc" : "desc"
+    );
+  }
+
+  function updateSectionTitle() {
+    const sortLabel = activeSort === SORT_OLDEST ? "terlama" : "terbaru";
+    let heading = activeConsole === ALL_CONSOLES
+      ? `Semua game ${sortLabel}`
+      : `Game ${sortLabel} — ${activeConsole}`;
+    if (activeDate) heading += ` — ${formatLongDate(activeDate)}`;
+    sectionTitle.textContent = heading;
+  }
+
+  function appendEmptyState(message) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = message;
+    grid.appendChild(empty);
   }
 
   function renderCards() {
     grid.innerHTML = "";
     grid.setAttribute("aria-busy", String(isLoading));
 
-    if (games.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "empty";
-      empty.textContent = loadStatus.textContent
-        ? "Katalog game belum dapat dimuat. Coba muat ulang halaman."
-        : activeConsole === "all"
-          ? "Belum ada game terbaru di katalog."
-          : `Belum ada game terbaru untuk konsol ${activeConsole}.`;
-      grid.appendChild(empty);
-      countLabel.textContent = loadStatus.textContent ? "Katalog tidak tersedia" : "0 game";
+    if (isLoading && !hasLoaded) {
+      countLabel.textContent = "Memuat katalog…";
+      appendEmptyState("Memuat game terbaru…");
+      loadMoreWrap.hidden = true;
       return;
     }
 
+    if (loadError) {
+      countLabel.textContent = "Katalog tidak tersedia";
+      loadStatus.textContent = loadError;
+      appendEmptyState("Katalog game belum dapat dimuat. Coba beberapa saat lagi.");
+      loadMoreWrap.hidden = false;
+      loadMoreButton.disabled = isLoading;
+      loadMoreLabel.textContent = isLoading ? "Memuat…" : "↻ Coba lagi";
+      return;
+    }
+
+    const filtered = getFilteredGames();
+
+    if (filtered.length === 0) {
+      let message;
+      if (activeConsole !== ALL_CONSOLES && activeDate) {
+        message = `Belum ada game untuk konsol ${activeConsole} pada ${formatLongDate(activeDate)}.`;
+      } else if (activeConsole !== ALL_CONSOLES) {
+        message = `Belum ada game terbaru untuk konsol ${activeConsole}.`;
+      } else if (activeDate) {
+        message = `Belum ada game yang ditambahkan pada ${formatLongDate(activeDate)}.`;
+      } else {
+        message = "Belum ada game terbaru di katalog.";
+      }
+      countLabel.textContent = "0 game";
+      loadStatus.textContent = "";
+      appendEmptyState(message);
+      loadMoreWrap.hidden = true;
+      return;
+    }
+
+    const visibleGames = filtered.slice(0, visibleCount);
     const fragment = document.createDocumentFragment();
-    games.forEach(game => {
+
+    visibleGames.forEach(game => {
       const card = document.createElement("article");
       card.className = "new-game-card";
 
@@ -171,7 +194,7 @@
       const displayConsole = canonicalConsole(game.console) || "Lainnya";
       const tag = document.createElement("span");
       tag.className = "new-game-console";
-      tag.style.setProperty("--console-accent", colorForConsole(displayConsole));
+      tag.style.setProperty("--console-accent", catalog.colorFor(displayConsole));
       tag.textContent = displayConsole;
 
       const heading = document.createElement("h3");
@@ -182,9 +205,8 @@
       meta.className = "new-game-meta";
       const date = document.createElement("time");
       date.textContent = formatDate(game);
-      if (game.createdAt && typeof game.createdAt.toDate === "function") {
-        date.dateTime = game.createdAt.toDate().toISOString();
-      }
+      const createdDate = catalog.toDate(game.createdAt);
+      if (createdDate) date.dateTime = createdDate.toISOString();
       const size = document.createElement("span");
       size.textContent = game.size || "Ukuran tidak tersedia";
       meta.append(date, size);
@@ -199,120 +221,47 @@
       card.appendChild(body);
       fragment.appendChild(card);
     });
+
     grid.appendChild(fragment);
 
-    countLabel.textContent = `${games.length} game${hasMore ? "+" : ""}`;
-  }
+    const remaining = filtered.length - visibleGames.length;
+    countLabel.textContent = remaining > 0
+      ? `${visibleGames.length} dari ${filtered.length} game`
+      : `${filtered.length} game`;
 
-  function updateLoadMore() {
-    loadMoreWrap.hidden = !hasMore && !isLoading;
+    loadStatus.textContent = "";
+    loadMoreWrap.hidden = remaining <= 0;
     loadMoreButton.disabled = isLoading;
-    loadMoreLabel.textContent = isLoading ? "Memuat…" : (loadStatus.textContent ? "↻ Coba lagi" : "↓ Load More");
+    loadMoreLabel.textContent = isLoading ? "Memuat…" : "↓ Load More";
   }
 
-  function renderChips() {
-    chipRow.innerHTML = "";
-    const addChip = (label, value) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `chip${activeConsole === value ? " active" : ""}`;
-      button.textContent = label;
-      button.setAttribute("aria-pressed", String(activeConsole === value));
-        button.addEventListener("click", () => {
-          if (activeConsole === value || isLoading) return;
-          activeConsole = value;
-          updateSectionTitle();
-          renderChips();
-          loadInitialPage();
-      });
-      chipRow.appendChild(button);
-    };
-
-    addChip("SEMUA", "all");
-    const registered = new Set();
-    const consoles = typeof CONSOLE_LIST !== "undefined" && Array.isArray(CONSOLE_LIST)
-      ? CONSOLE_LIST
-      : FALLBACK_CONSOLES;
-    consoles.filter(item => item.active).forEach(item => {
-      registered.add(normalizeConsole(item.name));
-      addChip(item.name.toUpperCase(), item.name);
-    });
-
-    [...new Set(games.map(game => canonicalConsole(game.console)).filter(Boolean))]
-      .filter(name => !registered.has(normalizeConsole(name)))
-      .sort((left, right) => left.localeCompare(right, "id"))
-      .forEach(name => addChip(name.toUpperCase(), name));
-  }
-
-  async function loadInitialPage() {
-    const version = ++queryVersion;
-    const consoleName = activeConsole;
+  async function loadInitialData() {
     isLoading = true;
-    hasMore = false;
-    games = [];
-    lastVisibleDoc = null;
-    loadStatus.textContent = "";
+    loadError = "";
+    allGames = [];
+    hasLoaded = false;
+    visibleCount = PAGE_SIZE;
+    renderConsoleSelect();
+    updateSectionTitle();
     renderCards();
-    updateLoadMore();
 
     try {
-      const snapshot = await queryFor(consoleName).limit(PAGE_SIZE + 1).get();
-      if (version !== queryVersion) return;
+      const snapshot = await gamesRef.orderBy("createdAt", "desc").get();
+      const games = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
 
-      const visibleDocs = snapshot.docs.slice(0, PAGE_SIZE);
-      games = visibleDocs.map(doc => ({ id: doc.id, ...doc.data() }));
-      lastVisibleDoc = visibleDocs[visibleDocs.length - 1] || null;
-      hasMore = snapshot.docs.length > PAGE_SIZE;
-      renderChips();
+      rememberConsoles(games);
+      allGames = games;
+      hasLoaded = true;
     } catch (error) {
-      if (version !== queryVersion) return;
       console.error("Gagal memuat game terbaru:", error);
-      loadStatus.textContent = "Gagal memuat katalog. Periksa koneksi lalu coba lagi.";
-      const errorCard = document.createElement("div");
-      errorCard.className = "empty";
-      errorCard.textContent = "Katalog game belum dapat dimuat. Coba beberapa saat lagi.";
-      grid.replaceChildren(errorCard);
+      loadError = "Gagal memuat katalog. Periksa koneksi lalu coba lagi.";
     } finally {
-      if (version === queryVersion) {
-        isLoading = false;
-        grid.setAttribute("aria-busy", "false");
-        renderCards();
-        updateLoadMore();
-      }
-    }
-  }
-
-  async function loadMore() {
-    if (isLoading || !hasMore || !lastVisibleDoc) return;
-    const version = queryVersion;
-    const consoleName = activeConsole;
-    isLoading = true;
-    loadStatus.textContent = "";
-    updateLoadMore();
-    renderCards();
-
-    try {
-      const snapshot = await queryFor(consoleName)
-        .startAfter(lastVisibleDoc)
-        .limit(PAGE_SIZE + 1)
-        .get();
-      if (version !== queryVersion) return;
-
-      const visibleDocs = snapshot.docs.slice(0, PAGE_SIZE);
-      games = games.concat(visibleDocs.map(doc => ({ id: doc.id, ...doc.data() })));
-      lastVisibleDoc = visibleDocs[visibleDocs.length - 1] || lastVisibleDoc;
-      hasMore = snapshot.docs.length > PAGE_SIZE;
-    } catch (error) {
-      if (version === queryVersion) {
-        console.error("Gagal memuat halaman berikutnya:", error);
-        loadStatus.textContent = "Gagal memuat game berikutnya. Tekan tombol untuk mencoba lagi.";
-      }
-    } finally {
-      if (version === queryVersion) {
-        isLoading = false;
-        renderCards();
-        updateLoadMore();
-      }
+      isLoading = false;
+      renderConsoleSelect();
+      renderCards();
     }
   }
 
@@ -332,8 +281,16 @@
     }
   }
 
+  function applyFilterChange() {
+    visibleCount = PAGE_SIZE;
+    updateSectionTitle();
+    renderCards();
+  }
+
   function setDateFilter(dateKey) {
-    const nextDate = String(dateKey || "");
+    let nextDate = String(dateKey || "");
+    if (nextDate && !state.dateRange(nextDate)) nextDate = "";
+
     if (nextDate === activeDate) {
       syncDateFilterUI();
       return;
@@ -341,9 +298,19 @@
 
     activeDate = nextDate;
     syncDateFilterUI();
-    updateSectionTitle();
-    loadInitialPage();
+    applyFilterChange();
   }
+
+  consoleSelect.addEventListener("change", () => {
+    activeConsole = consoleSelect.value || ALL_CONSOLES;
+    applyFilterChange();
+  });
+
+  sortSelect.addEventListener("change", () => {
+    activeSort = sortSelect.value === SORT_OLDEST ? SORT_OLDEST : SORT_NEWEST;
+    sortSelect.value = activeSort;
+    applyFilterChange();
+  });
 
   if (dateInput) {
     dateInput.addEventListener("change", () => setDateFilter(dateInput.value));
@@ -355,9 +322,17 @@
     clearDateButton.addEventListener("click", () => setDateFilter(""));
   }
 
-  loadMoreButton.addEventListener("click", loadMore);
+  loadMoreButton.addEventListener("click", () => {
+    if (isLoading) return;
+    if (loadError) {
+      loadInitialData();
+      return;
+    }
+    visibleCount += PAGE_SIZE;
+    renderCards();
+  });
+
+  sortSelect.value = activeSort;
   syncDateFilterUI();
-  updateSectionTitle();
-  renderChips();
-  loadInitialPage();
+  loadInitialData();
 })();

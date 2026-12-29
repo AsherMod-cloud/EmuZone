@@ -1,18 +1,34 @@
 (function () {
     "use strict";
 
+    const catalog = window.EmuZoneCatalog;
+    const state = window.EmuZoneNewGamesState;
+
+    if (!catalog || !state) return;
+
     // Search punya state sendiri, tidak memakai allGames dari index.html.
     let searchGames = [];
+    let baseGames = [];
+    let baseMode = "idle";
     let currentPage = 1;
     let isSearching = false;
     let currentQuery = "";
     let searchRequestId = 0;
+    let activeConsole = "all";
+    let activeDate = "";
+    let allGamesCache = null;
+    let allGamesRequest = null;
+    const discoveredConsoles = new Set();
 
     const PAGE_SIZE = 20;
     const MAX_SEARCH_RESULTS = 100;
+    const ALL_CONSOLES = "all";
 
     const form = document.getElementById("searchForm");
     const input = document.getElementById("searchInput");
+    const consoleSelect = document.getElementById("searchConsole");
+    const dateInput = document.getElementById("searchDate");
+    const dateInputWrap = dateInput?.closest(".search-date-input");
     const grid = document.getElementById("searchGrid");
     const resultInfo = document.getElementById("resultInfo");
     const pageInfo = document.getElementById("pageInfo");
@@ -21,34 +37,6 @@
     const prevPage = document.getElementById("prevPage");
     const nextPage = document.getElementById("nextPage");
     const searchTitle = document.getElementById("searchTitle");
-
-    const COLORS = [
-        "var(--red)",
-        "var(--purple)",
-        "var(--blue)",
-        "var(--amber)",
-        "var(--green)"
-    ];
-
-    function escapeHtml(value) {
-        return String(value == null ? "" : value)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
-    }
-
-    function colorFor(consoleName) {
-        let hash = 0;
-        const value = String(consoleName || "Lainnya");
-
-        for (let i = 0; i < value.length; i++) {
-            hash = (hash * 31 + value.charCodeAt(i)) % COLORS.length;
-        }
-
-        return COLORS[hash];
-    }
 
     function normalizeWord(word) {
         return word
@@ -95,9 +83,90 @@
 
     function showMessage(message) {
         grid.innerHTML =
-            '<div class="empty">' + escapeHtml(message) + '</div>';
+            '<div class="empty">' + catalog.escapeHtml(message) + '</div>';
         pagination.hidden = true;
         pageInfo.textContent = "";
+    }
+
+    function hasActiveFilters() {
+        return activeConsole !== ALL_CONSOLES || Boolean(activeDate);
+    }
+
+    function getActiveDateRange() {
+        if (!activeDate) return null;
+        return state.dateRange(activeDate);
+    }
+
+    function applyActiveFilters(games) {
+        let list = catalog.filterGamesByConsole(games, activeConsole);
+        const range = getActiveDateRange();
+        if (range) list = catalog.filterGamesByDateRange(list, range);
+        return list;
+    }
+
+    function rememberConsoles(games) {
+        games.forEach(game => {
+            const name = catalog.canonicalConsoleName(game?.console);
+            if (name) discoveredConsoles.add(name);
+        });
+    }
+
+    function renderConsoleSelect() {
+        if (!consoleSelect) return;
+
+        const extraGames = [...discoveredConsoles].map(consoleName => ({
+            console: consoleName
+        }));
+        const consoles = catalog.getConsoleOptions(extraGames);
+
+        const selected = catalog.fillConsoleSelect(consoleSelect, {
+            consoles,
+            leadingOptions: [{ label: "SEMUA KONSOL", value: ALL_CONSOLES }],
+            selected: activeConsole
+        });
+
+        if (selected !== activeConsole) {
+            activeConsole = selected || ALL_CONSOLES;
+        }
+    }
+
+    function syncDateInput() {
+        if (dateInput) dateInput.value = activeDate;
+        dateInputWrap?.classList.toggle("has-value", Boolean(activeDate));
+    }
+
+    function updateUrlParams() {
+        const url = new URL(window.location.href);
+
+        if (currentQuery) {
+            url.searchParams.set("q", currentQuery);
+        } else {
+            url.searchParams.delete("q");
+        }
+
+        if (activeConsole !== ALL_CONSOLES) {
+            url.searchParams.set("console", activeConsole);
+        } else {
+            url.searchParams.delete("console");
+        }
+
+        if (activeDate) {
+            url.searchParams.set("date", activeDate);
+        } else {
+            url.searchParams.delete("date");
+        }
+
+        history.replaceState(null, "", url.toString());
+    }
+
+    function updateSearchTitle() {
+        if (currentQuery) {
+            searchTitle.textContent = 'Hasil: "' + currentQuery + '"';
+        } else if (hasActiveFilters()) {
+            searchTitle.textContent = "Filter Game";
+        } else {
+            searchTitle.textContent = "Cari Game";
+        }
     }
 
     function renderResults() {
@@ -111,8 +180,7 @@
         const start = (currentPage - 1) * PAGE_SIZE;
         const pageGames = searchGames.slice(start, start + PAGE_SIZE);
 
-        resultInfo.textContent =
-            total + (total === 1 ? " game ditemukan" : " game ditemukan");
+        resultInfo.textContent = total + " game ditemukan";
 
         pageInfo.textContent = total
             ? "Menampilkan " + (start + 1) + "–" +
@@ -127,7 +195,10 @@
         grid.innerHTML = "";
 
         if (!pageGames.length) {
-            showMessage("Tidak ada game yang cocok dengan pencarian ini. klik tombol 'Request Game' untuk membuka Request form");
+            const emptyMessage = hasActiveFilters()
+                ? "Tidak ada game yang cocok dengan pencarian dan filter ini. klik tombol 'Request Game' untuk membuka Request form"
+                : "Tidak ada game yang cocok dengan pencarian ini. klik tombol 'Request Game' untuk membuka Request form";
+            showMessage(emptyMessage);
             resultInfo.textContent = "0 game ditemukan";
             return;
         }
@@ -135,7 +206,7 @@
         pageGames.forEach(function (game) {
             const title = game.title || "Game tanpa judul";
             const consoleName = game.console || "Lainnya";
-            const color = colorFor(consoleName);
+            const color = catalog.colorFor(consoleName);
             const detailUrl =
                 "game.html?slug=" +
                 encodeURIComponent(game.slug || game.id);
@@ -147,11 +218,11 @@
                 <div class="card-strip" style="background:${color}"></div>
                 <div class="card-body">
                     <span class="tag" style="background:${color}">
-                        ${escapeHtml(consoleName)}
+                        ${catalog.escapeHtml(consoleName)}
                     </span>
-                    <h3>${escapeHtml(title)}</h3>
+                    <h3>${catalog.escapeHtml(title)}</h3>
                     <div class="meta">
-                        <span>${escapeHtml(game.size || "-")}</span>
+                        <span>${catalog.escapeHtml(game.size || "-")}</span>
                         <span>siap main</span>
                     </div>
                     <div class="card-actions">
@@ -163,6 +234,35 @@
 
             grid.appendChild(card);
         });
+    }
+
+    function finalizeResults() {
+        const filtered = applyActiveFilters(baseGames);
+
+        filtered.sort(function (a, b) {
+            return String(a.title || "").localeCompare(
+                String(b.title || ""),
+                "id",
+                { sensitivity: "base" }
+            );
+        });
+
+        searchGames = filtered;
+        currentPage = 1;
+        updateSearchTitle();
+        renderResults();
+    }
+
+    function showIdleState() {
+        ++searchRequestId;
+        isSearching = false;
+        baseMode = "idle";
+        baseGames = [];
+        searchGames = [];
+        currentPage = 1;
+        updateSearchTitle();
+        resultInfo.textContent = "Masukkan kata pencarian.";
+        showMessage("Masukkan judul game untuk mulai mencari.");
     }
 
     async function searchByDocumentId(query) {
@@ -216,24 +316,78 @@
             .filter(game => matchesAllWords(game, queryWords));
     }
 
+    function loadAllGames() {
+        if (allGamesCache) return Promise.resolve(allGamesCache);
+        if (allGamesRequest) return allGamesRequest;
+
+        allGamesRequest = gamesRef.get()
+            .then(snapshot => {
+                const games = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                }));
+                allGamesCache = games;
+                rememberConsoles(games);
+                renderConsoleSelect();
+                return games;
+            })
+            .finally(() => {
+                allGamesRequest = null;
+            });
+
+        return allGamesRequest;
+    }
+
+    async function runFilterOnly() {
+        const requestId = ++searchRequestId;
+        isSearching = true;
+        baseMode = "filter";
+        baseGames = [];
+        searchGames = [];
+        currentPage = 1;
+
+        updateSearchTitle();
+        resultInfo.textContent = "Memuat game...";
+        showMessage("Menghubungkan ke database...");
+
+        try {
+            const games = await loadAllGames();
+            if (requestId !== searchRequestId) return;
+
+            baseGames = games;
+            finalizeResults();
+        } catch (error) {
+            if (requestId !== searchRequestId) return;
+
+            console.error("Filter game error:", error);
+            resultInfo.textContent = "Filter gagal.";
+            showMessage(
+                "Gagal memuat game. Periksa koneksi dan konfigurasi Firestore."
+            );
+        } finally {
+            if (requestId === searchRequestId) isSearching = false;
+        }
+    }
+
     async function runSearch(query) {
         const requestId = ++searchRequestId;
         currentQuery = query.trim();
         input.value = currentQuery;
+        currentPage = 1;
 
         if (!currentQuery) {
-            searchGames = [];
-            currentPage = 1;
-            searchTitle.textContent = "Cari Game";
-            resultInfo.textContent = "Masukkan kata pencarian.";
-            showMessage("Masukkan judul game untuk mulai mencari.");
+            if (hasActiveFilters()) {
+                await runFilterOnly();
+            } else {
+                showIdleState();
+            }
             return;
         }
 
         isSearching = true;
-        currentPage = 1;
+        baseMode = "searching";
+        baseGames = [];
         searchGames = [];
-
         searchTitle.textContent = 'Hasil: "' + currentQuery + '"';
         resultInfo.textContent = "Mencari game...";
         showMessage("Menghubungkan ke database...");
@@ -243,34 +397,33 @@
             const isDocumentId = /^[A-Za-z0-9_-]{20}$/.test(currentQuery);
             const isExplicitSlug = currentQuery.includes("-") &&
                 /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(currentQuery);
+            let rawResults = [];
 
             // Pencarian judul langsung memakai satu indeks; ID/slug hanya untuk format eksplisit.
             if (isDocumentId) {
-                searchGames = await searchByDocumentId(currentQuery);
+                rawResults = await searchByDocumentId(currentQuery);
                 if (requestId !== searchRequestId) return;
             } else if (isExplicitSlug) {
-                searchGames = await searchBySlug(currentQuery.toLocaleLowerCase("id-ID"));
+                rawResults = await searchBySlug(currentQuery.toLocaleLowerCase("id-ID"));
                 if (requestId !== searchRequestId) return;
             }
 
-            if (!searchGames.length) {
-                searchGames = await searchByWords(queryWords);
+            if (!rawResults.length) {
+                rawResults = await searchByWords(queryWords);
             }
             if (requestId !== searchRequestId) return;
 
-            // Urutkan hasil berdasarkan judul.
-            searchGames.sort(function (a, b) {
-                return String(a.title || "").localeCompare(
-                    String(b.title || ""),
-                    "id",
-                    { sensitivity: "base" }
-                );
-            });
+            rememberConsoles(rawResults);
+            renderConsoleSelect();
 
-            renderResults();
-
+            baseMode = "query";
+            baseGames = rawResults;
+            finalizeResults();
         } catch (error) {
+            if (requestId !== searchRequestId) return;
+
             console.error("Search error:", error);
+            baseMode = "error";
             resultInfo.textContent = "Pencarian gagal.";
             showMessage(
                 "Gagal mencari game. Periksa koneksi dan konfigurasi Firestore."
@@ -280,21 +433,57 @@
         }
     }
 
+    function handleFilterChange() {
+        updateUrlParams();
+
+        if (currentQuery) {
+            if (isSearching) return;
+
+            if (baseMode === "query") {
+                finalizeResults();
+            } else if (baseMode === "error") {
+                runSearch(currentQuery);
+            }
+            return;
+        }
+
+        if (hasActiveFilters()) {
+            runFilterOnly();
+        } else {
+            showIdleState();
+        }
+    }
+
     form.addEventListener("submit", function (event) {
         event.preventDefault();
 
-        const query = input.value.trim();
-        const url = new URL(window.location.href);
-
-        if (query) {
-            url.searchParams.set("q", query);
-        } else {
-            url.searchParams.delete("q");
-        }
-
-        history.replaceState(null, "", url.toString());
-        runSearch(query);
+        currentQuery = input.value.trim();
+        updateUrlParams();
+        runSearch(currentQuery);
     });
+
+    if (consoleSelect) {
+        consoleSelect.addEventListener("change", function () {
+            activeConsole = consoleSelect.value || ALL_CONSOLES;
+            handleFilterChange();
+        });
+    }
+
+    if (dateInput) {
+        dateInput.addEventListener("change", function () {
+            let nextDate = dateInput.value;
+            if (nextDate && !state.dateRange(nextDate)) nextDate = "";
+
+            if (nextDate === activeDate) {
+                syncDateInput();
+                return;
+            }
+
+            activeDate = nextDate;
+            syncDateInput();
+            handleFilterChange();
+        });
+    }
 
     prevPage.addEventListener("click", function () {
         if (currentPage > 1) {
@@ -314,11 +503,31 @@
         }
     });
 
-    // Mendukung URL langsung: search.html?q=galaxy+mario
-    const initialQuery =
-        new URLSearchParams(window.location.search).get("q") || "";
+    // Membaca query dan filter awal dari URL, misalnya:
+    // search.html?q=galaxy&console=Wii&date=2026-12-09
+    const initialParams = new URLSearchParams(window.location.search);
+    const initialQuery = (initialParams.get("q") || "").trim();
+    const initialConsole = (initialParams.get("console") || "").trim();
+    const initialDate = (initialParams.get("date") || "").trim();
 
-    if (initialQuery.trim()) {
+    activeConsole = initialConsole
+        ? catalog.canonicalConsoleName(initialConsole)
+        : ALL_CONSOLES;
+    if (activeConsole !== ALL_CONSOLES) {
+        discoveredConsoles.add(activeConsole);
+    }
+    activeDate = initialDate && state.dateRange(initialDate) ? initialDate : "";
+
+    renderConsoleSelect();
+    syncDateInput();
+
+    currentQuery = initialQuery;
+    if (initialQuery) {
+        input.value = initialQuery;
         runSearch(initialQuery);
+    } else if (hasActiveFilters()) {
+        runFilterOnly();
+    } else {
+        updateSearchTitle();
     }
 })();

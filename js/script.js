@@ -7,84 +7,9 @@ function checkAdminHash(){
 checkAdminHash();
 window.addEventListener("hashchange", checkAdminHash);
 
-// ---------- Console Registry ----------
-// Sumber kebenaran buat chip kategori.
-// Tambah console baru = tinggal tambah entry di sini.
-// `active: false` = sembunyiin dari chip
-// (console gak siap / coming soon).
-
-const CONSOLE_LIST = [
-    // ---------- PlayStation ---------- 
-    { name: "PS1",                  active: true },
-    { name: "PS2",                  active: true },
-    { name: "PS3",                  active: true },
-    { name: "PSP",                  active: true },
-    { name: "PS Vita",              active: true },
-
-    // ---------- Nintendo ----------
-    { name: "NES",                  active: true },
-    { name: "SNES",                 active: true },
-    { name: "Game Boy",             active: true },
-    { name: "Game Boy Color",       active: true },
-    { name: "Game Boy Advance",     active: true },
-    { name: "Nintendo DS",          active: true },
-    { name: "Nintendo 3DS",         active: true },
-    { name: "Nintendo 64",          active: true },
-    { name: "GameCube",             active: true },
-    { name: "Wii",                  active: true },
-    { name: "Wii U",                active: true },
-    { name: "Nintendo Switch",      active: true },
-
-    // ---------- SEGA ----------
-    { name: "Master System",        active: true },
-    { name: "Game Gear",            active: true },
-    { name: "Mega Drive / Genesis", active: true },
-    { name: "Sega Saturn",          active: true },
-    { name: "Dreamcast",            active: true },
-
-    // ---------- Arcade ----------
-    { name: "Arcade",               active: true },
-    { name: "Neo Geo",              active: true },
-
-    // ---------- Other Platforms ----------
-    { name: "Gamehub",              active: true },
-    { name: "Joiplay",              active: true },
-    { name: "PC",                   active: true },
-    { name: "Android",              active: true },
-
-    // Belum memiliki konfigurasi emulator khusus
-    { name: "Other",                active: false }
-];
-
-// ---------- Helpers ----------
-const CONSOLE_COLORS = ["var(--red)","var(--purple)","var(--blue)","var(--amber)","var(--green)"];
-function colorFor(consoleName){
-    let hash = 0;
-    for(const ch of String(consoleName || "Lainnya")) hash = (hash * 31 + ch.charCodeAt(0)) % CONSOLE_COLORS.length;
-    return CONSOLE_COLORS[hash];
-}
-
-function normalizeConsoleName(value) {
-    return String(value || "").normalize("NFKC").trim().toLocaleLowerCase("id-ID");
-}
-
-const CONSOLE_LOOKUP = new Map(
-    CONSOLE_LIST.map(consoleItem => [normalizeConsoleName(consoleItem.name), consoleItem.name])
-);
-
-function canonicalConsoleName(value) {
-    const normalized = normalizeConsoleName(value);
-    return CONSOLE_LOOKUP.get(normalized) || String(value || "").trim();
-}
-
-function escapeHtml(str) {
-    return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
+// Registry console + helper filter/urut ada di js/catalog-shared.js
+// (dimuat sebelum script ini) supaya Home dan New Games memakai logic yang sama.
+const catalog = window.EmuZoneCatalog;
 
 // Bisa dipakai oleh script admin untuk menyimpan indeks pencarian.
 window.generateTitleWords = generateTitleWords;
@@ -154,7 +79,7 @@ async function backfillGameTitleSubstrings() {
 
                 const substringsMatch =
                     oldSubstrings.length ===
-                        fields.title_substrings.length &&
+                    fields.title_substrings.length &&
                     oldSubstrings.every(
                         (value, index) =>
                             value === fields.title_substrings[index]
@@ -216,21 +141,19 @@ window.backfillGameTitleSubstrings =
     backfillGameTitleSubstrings;
 
 // ---------- State ----------
-let allGames = [];
-let activeConsole = "all";
-let isAdmin = false;
-
 const PAGE_SIZE = 15;
 
-let lastVisibleDoc = null;
-// Jumlah semua game dalam katalog
+let allGames = [];
+let isAdmin = false;
 let catalogTotalCount = null;
-
-// Jumlah game untuk filter yang sedang aktif
-let activeTotalCount = null;
+let visibleCount = PAGE_SIZE;
 let hasMore = false;
 let isLoading = false;
-let queryVersion = 0;
+let loadError = "";
+
+// Data kunjungan per game dari /api/stats?popular=1 (diisi js/traffic.js)
+let popularityBySlug = {};
+let popularityRequest = null;
 
 // ---------- DOM ----------
 const dashboardBtn = document.getElementById("dashboardBtn");
@@ -238,8 +161,7 @@ const logoutLink = document.getElementById("logoutLink");
 const totalGamesBadge = document.getElementById("totalGamesBadge");
 const totalGamesCount = document.getElementById("totalGamesCount");
 const grid = document.getElementById("grid");
-const search = document.getElementById("search");
-const chipRow = document.getElementById("chipRow");
+const popularStatus = document.getElementById("popularStatus");
 const loadMoreWrap = document.getElementById("loadMoreWrap");
 const loadMoreBtn = document.getElementById("loadMoreBtn");
 const loadMoreCount = document.getElementById("loadMoreCount");
@@ -248,13 +170,9 @@ const loadMoreLabel = loadMoreBtn.querySelector(".load-more-label");
 logoutLink.addEventListener("click", logout);
 
 function updateTotalGamesStat() {
-    if (catalogTotalCount !== null) {
-        totalGamesCount.textContent = catalogTotalCount;
-    } else if (activeConsole === "all") {
-        totalGamesCount.textContent = allGames.length;
-    } else {
-        totalGamesCount.textContent = "—";
-    }
+    totalGamesCount.textContent = catalogTotalCount !== null
+        ? catalogTotalCount
+        : "—";
 }
 
 // ---------- Auth state ----------
@@ -273,256 +191,157 @@ onAdminStateChanged((loggedIn) => {
     renderGrid();
 });
 
-// ---------- Get total count via Firestore REST API ----------
-async function getGamesCount(consoleName = "all") {
-    const projectId = "emulator-games-id-bf695";
-    const url =
-        `https://firestore.googleapis.com/v1/projects/${projectId}` +
-        `/databases/(default)/documents:runAggregationQuery`;
+// ---------- Popularity data (reuse /api/stats + js/traffic.js) ----------
+function loadPopularityMap() {
+    if (popularityRequest) return popularityRequest;
 
-    const structuredQuery = {
-        from: [{ collectionId: "games" }]
-    };
+    popularityRequest = fetch("/api/stats?popular=1", {
+        headers: { Accept: "application/json" }
+    })
+        .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        })
+        .then(data => {
+            const source = data && typeof data.games === "object" && data.games
+                ? data.games
+                : {};
+            const map = {};
 
-    if (consoleName !== "all") {
-        structuredQuery.where = {
-            fieldFilter: {
-                field: { fieldPath: "console" },
-                op: "EQUAL",
-                value: { stringValue: consoleName }
-            }
-        };
-    }
-
-    try {
-        const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                structuredAggregationQuery: {
-                    structuredQuery,
-                    aggregations: [
-                        { alias: "total", count: {} }
-                    ]
+            Object.entries(source).forEach(([slug, count]) => {
+                const value = Number(count);
+                if (Number.isFinite(value) && value > 0) {
+                    map[slug] = value;
                 }
-            })
+            });
+
+            popularityBySlug = map;
+            return map;
+        })
+        .catch(error => {
+            console.warn("Data game populer belum tersedia:", error);
+            return {};
+        })
+        .finally(() => {
+            popularityRequest = null;
         });
 
-        if (!res.ok) {
-            console.warn("Count REST gagal:", res.status);
-            return null;
-        }
-
-        const data = await res.json();
-        const raw = data[0]?.result?.aggregateFields?.total?.integerValue;
-
-        return raw === undefined ? null : parseInt(raw, 10);
-    } catch (err) {
-        console.warn("Count REST error:", err);
-        return null;
-    }
+    return popularityRequest;
 }
 
-// ---------- Build Firestore query ----------
-function buildGamesQuery(consoleName = activeConsole) {
-    let query = gamesRef;
+function updatePopularStatus() {
+    if (!popularStatus) return;
 
-    if (consoleName !== "all") {
-        query = query.where("console", "==", canonicalConsoleName(consoleName));
+    if (loadError) {
+        popularStatus.textContent = "";
+        return;
     }
 
-    return query.orderBy("createdAt", "desc");
+    if (isLoading) {
+        popularStatus.textContent = "Memuat data kunjungan...";
+        return;
+    }
+
+    const hasViews = Object.values(popularityBySlug).some(value => value > 0);
+    popularStatus.textContent = hasViews
+        ? "Diurutkan berdasarkan jumlah kunjungan game."
+        : "Belum ada data kunjungan — sementara diurutkan dari yang terbaru.";
 }
 
-// ---------- Load data for active console ----------
+// ---------- Load catalog ----------
 async function loadInitialData() {
-    const version = ++queryVersion;
-    const consoleName = activeConsole;
-
     isLoading = true;
+    loadError = "";
     allGames = [];
-    lastVisibleDoc = null;
     catalogTotalCount = null;
-    activeTotalCount = null;
+    visibleCount = PAGE_SIZE;
     hasMore = false;
 
     grid.innerHTML = `<div class="empty">Memuat game...</div>`;
     updateTotalGamesStat();
+    updatePopularStatus();
     updateLoadMoreButton();
 
     try {
-        const [catalogCount, snap] = await Promise.all([
-            getGamesCount("all"),
-            buildGamesQuery(consoleName).limit(PAGE_SIZE).get()
+        const [gamesSnap, views] = await Promise.all([
+            gamesRef.get(),
+            loadPopularityMap()
         ]);
 
-        // Abaikan hasil dari filter yang sudah tidak aktif.
-        if (version !== queryVersion) return;
-
-        allGames = snap.docs.map(d => ({
-            id: d.id,
-            ...d.data()
+        const games = gamesSnap.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
         }));
 
-        lastVisibleDoc = snap.docs[snap.docs.length - 1] || null;
+        if (views) popularityBySlug = views;
 
-        catalogTotalCount = catalogCount;
-        activeTotalCount = consoleName === "all" ? catalogCount : null;
-
-        // Pagination mengikuti jumlah game pada filter aktif.
-        if (activeTotalCount !== null) {
-            hasMore = allGames.length < activeTotalCount;
-        } else {
-            hasMore = snap.docs.length === PAGE_SIZE;
-        }
-
+        allGames = catalog.sortGamesByPopularity(games, popularityBySlug);
+        catalogTotalCount = allGames.length;
         updateTotalGamesStat();
-        renderChips();
-
     } catch (err) {
-        if (version !== queryVersion) return;
-
         console.error("Load data gagal:", err);
-        grid.innerHTML =
-            `<div class="empty">Gagal konek ke database.<br>` +
-            `<span style="opacity:.6">${escapeHtml(err.message)}</span></div>`;
-
+        loadError = err && err.message ? err.message : "Terjadi kesalahan.";
     } finally {
-        if (version === queryVersion) {
-            isLoading = false;
-            renderGrid();
-        }
+        isLoading = false;
+        updatePopularStatus();
+        renderGrid();
     }
 }
 
-// ---------- Load more for active console ----------
+// ---------- Load more ----------
 async function loadMore() {
-    if (isLoading || !hasMore || !lastVisibleDoc) return;
-
-    const version = queryVersion;
-    const consoleName = activeConsole;
-
-    isLoading = true;
-    updateLoadMoreButton();
-
-    try {
-        let query = buildGamesQuery(consoleName)
-            .startAfter(lastVisibleDoc)
-            .limit(PAGE_SIZE);
-
-        const snap = await query.get();
-
-        // Jangan campurkan hasil dari konsol sebelumnya.
-        if (version !== queryVersion) return;
-
-        const newGames = snap.docs.map(d => ({
-            id: d.id,
-            ...d.data()
-        }));
-
-        allGames = allGames.concat(newGames);
-
-        if (snap.docs.length > 0) {
-            lastVisibleDoc = snap.docs[snap.docs.length - 1];
-        }
-
-        if (activeTotalCount !== null) {
-            hasMore = allGames.length < activeTotalCount;
-        } else {
-            hasMore = snap.docs.length === PAGE_SIZE;
-        }
-    } catch (err) {
-        if (version === queryVersion) {
-            console.error("Load more gagal:", err);
-        }
-    } finally {
-        if (version === queryVersion) {
-            isLoading = false;
-            renderGrid();
-        }
-    }
+    if (isLoading || !hasMore) return;
+    visibleCount += PAGE_SIZE;
+    renderGrid();
 }
+
 // ---------- Load More event listener (attach SEKALI) ----------
 loadMoreBtn.addEventListener("click", (e) => {
     if (!e.isTrusted) return;  // cuma respon click user asli
     loadMore();
 });
 
-// ---------- Chips (dari CONSOLE_LIST, bukan allGames) ----------
-function renderChips(){
-    chipRow.innerHTML = "";
-
-    const makeChip = (label, value) => {
-        const b = document.createElement("button");
-        b.className = "chip" + (activeConsole === value ? " active" : "");
-        b.textContent = label;
-        b.addEventListener("click", () => {
-            if (activeConsole === value) return;
-
-            activeConsole = value;
-            renderChips();
-            loadInitialData();
-         });
-        return b;
-    };
-
-    chipRow.appendChild(makeChip("SEMUA", "all"));
-
-    const registered = new Set();
-    CONSOLE_LIST
-        .filter(c => c.active)
-        .forEach(c => {
-            registered.add(normalizeConsoleName(c.name));
-            chipRow.appendChild(makeChip(c.name.toUpperCase(), c.name));
-        });
-
-    // Jangan sembunyikan console yang sudah ada di Firestore tetapi belum masuk registry.
-    // Ini menjaga data tetap bisa difilter sambil registry dirapikan.
-    [...new Set(allGames.map(game => canonicalConsoleName(game.console)).filter(Boolean))]
-        .filter(name => !registered.has(normalizeConsoleName(name)))
-        .sort((a, b) => a.localeCompare(b, "id"))
-        .forEach(name => chipRow.appendChild(makeChip(name.toUpperCase(), name)));
-}
-
 // ---------- Grid (cuma render game, gak nyentuh tombol Load More) ----------
 
 function renderGrid(){
-    const filtered = allGames.filter(g =>
-        activeConsole === "all" ||
-        normalizeConsoleName(g.console) === normalizeConsoleName(activeConsole)
-    );
+    if (loadError) {
+        grid.innerHTML =
+            `<div class="empty">Gagal konek ke database.<br>` +
+            `<span style="opacity:.6">${catalog.escapeHtml(loadError)}</span></div>`;
+        updateLoadMoreButton();
+        return;
+    }
+
+    if (isLoading && allGames.length === 0) {
+        grid.innerHTML = `<div class="empty">Memuat game...</div>`;
+        updateLoadMoreButton();
+        return;
+    }
+
+    const visibleGames = allGames.slice(0, visibleCount);
+    hasMore = visibleGames.length < allGames.length;
 
     grid.innerHTML = "";
 
-    if (filtered.length === 0) {
-    let emptyMsg;
-
-    if (allGames.length === 0) {
-        emptyMsg = "Belum ada game di katalog.";
-    } else if (q) {
-        emptyMsg = `Belum ada game yang cocok dengan "<b>${escapeHtml(q)}</b>".`
-                 + `<br><span style="opacity:.6">Coba kata kunci lain, atau klik Load More.</span>`;
-    } else if (activeConsole !== "all") {
-        emptyMsg = `🎮 Game belum tersedia untuk konsol <b>${escapeHtml(activeConsole)}</b>.`
-                 + `<br><span style="opacity:.6">Konsol ini direncanakan — pantau terus ya!</span>`;
+    if (visibleGames.length === 0) {
+        grid.innerHTML = `<div class="empty">Belum ada game di katalog.</div>`;
     } else {
-        emptyMsg = "Belum ada game yang cocok.";
-    }
-
-    grid.innerHTML = `<div class="empty">${emptyMsg}</div>`;
-  } else {
-        filtered.forEach(g => {
-            const displayConsole = canonicalConsoleName(g.console) || "Lainnya";
-            const color = colorFor(displayConsole);
+        visibleGames.forEach(g => {
+            const displayConsole = catalog.canonicalConsoleName(g.console) || "Lainnya";
+            const color = catalog.colorFor(displayConsole);
             const detailUrl = `/game?slug=${encodeURIComponent(g.slug || g.id)}`;
-            const card = document.createElement("div")
+            const viewCount = catalog.getGameViewCount(g, popularityBySlug);
+            const metaRight = viewCount > 0
+                ? `${viewCount.toLocaleString("id-ID")}× dilihat`
+                : "siap main";
+            const card = document.createElement("div");
             card.className = "card";
             card.innerHTML = `
                 <div class="card-strip" style="background:${color}"></div>
                 <div class="card-body">
-                    <span class="tag" style="background:${color}">${escapeHtml(displayConsole)}</span>
-                    <h3>${escapeHtml(g.title || "Game tanpa judul")}</h3>
-                    <div class="meta"><span>${escapeHtml(g.size || "-")}</span><span>siap main</span></div>
+                    <span class="tag" style="background:${color}">${catalog.escapeHtml(displayConsole)}</span>
+                    <h3>${catalog.escapeHtml(g.title || "Game tanpa judul")}</h3>
+                    <div class="meta"><span>${catalog.escapeHtml(g.size || "-")}</span><span>${catalog.escapeHtml(metaRight)}</span></div>
                     <div class="card-actions">
                         <a class="btn primary" data-act="open" href="${detailUrl}">DOWNLOAD</a>
                     </div>
@@ -541,23 +360,23 @@ function renderGrid(){
             };
             const cancelPress = () => clearTimeout(pressTimer);
 
-						card.addEventListener("touchstart", startPress, { passive: true });
-						card.addEventListener("touchend", cancelPress);
-						card.addEventListener("touchmove", cancelPress);
-						card.addEventListener("mousedown", startPress);
-						card.addEventListener("mouseup", cancelPress);
-						card.addEventListener("mouseleave", cancelPress);
-						card.addEventListener("click", (e) => {
-						    if (longPressed) { e.preventDefault(); longPressed = false; }
-						});
+            card.addEventListener("touchstart", startPress, { passive: true });
+            card.addEventListener("touchend", cancelPress);
+            card.addEventListener("touchmove", cancelPress);
+            card.addEventListener("mousedown", startPress);
+            card.addEventListener("mouseup", cancelPress);
+            card.addEventListener("mouseleave", cancelPress);
+            card.addEventListener("click", (e) => {
+                if (longPressed) { e.preventDefault(); longPressed = false; }
+            });
 
-						// ⬇️ TAMBAH 2 BARIS INI
-						card.addEventListener("contextmenu", (e) => e.preventDefault());
-						card.addEventListener("selectstart", (e) => e.preventDefault());
+            // ⬇️ TAMBAH 2 BARIS INI
+            card.addEventListener("contextmenu", (e) => e.preventDefault());
+            card.addEventListener("selectstart", (e) => e.preventDefault());
 
-						grid.appendChild(card);
-				});
-			}
+            grid.appendChild(card);
+        });
+    }
 
     // Update tombol Load More (cuma visibility & label — gak recreate)
     updateLoadMoreButton();
@@ -575,19 +394,11 @@ function updateLoadMoreButton() {
         ? "Memuat..."
         : "↓ Load More";
 
-    if (activeTotalCount !== null) {
-        const remaining = Math.max(
-            0,
-            activeTotalCount - allGames.length
-        );
-
-        loadMoreCount.textContent =
-            !isLoading && remaining > 0
-                ? `(${remaining} lagi)`
-                : "";
-    } else {
-        loadMoreCount.textContent = "";
-    }
+    const remaining = Math.max(0, allGames.length - visibleCount);
+    loadMoreCount.textContent =
+        !isLoading && remaining > 0
+            ? `(${remaining} lagi)`
+            : "";
 }
 
 // ---------- Quick Card ----------
@@ -595,7 +406,7 @@ const modalOverlay = document.getElementById("modalOverlay");
 const modalCard = document.getElementById("modalCard");
 
 function openQuickCard(g, detailUrl){
-    const color = colorFor(g.console || "Lainnya");
+    const color = catalog.colorFor(g.console || "Lainnya");
     document.getElementById("modalTag").textContent = g.console || "Lainnya";
     document.getElementById("modalTag").style.background = color;
     document.getElementById("modalTitle").textContent = g.title;
@@ -611,7 +422,7 @@ function openQuickCard(g, detailUrl){
     if (g.rating) infoParts.push("⭐".repeat(Number(g.rating)));
 
     document.getElementById("modalInfo").innerHTML = infoParts
-        .map(p => `<span class="info-pill">${p}</span>`).join("");
+        .map(p => `<span class="info-pill">${catalog.escapeHtml(p)}</span>`).join("");
 
     document.getElementById("modalViewDetails").href = detailUrl;
     modalOverlay.classList.add("open");
@@ -701,4 +512,5 @@ modalCard.addEventListener("click", (e) => e.stopPropagation());
 })();
 
 // ---------- Boot ----------
+updatePopularStatus();
 loadInitialData();

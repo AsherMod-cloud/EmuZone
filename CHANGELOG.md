@@ -1,3 +1,14 @@
+## 2026-12-28
+
+### Changed — Struktur Halaman Home, Search, & Game Terbaru
+
+- **Home** kini hanya menampilkan **Popular Games** berdasarkan jumlah view dari `/api/stats?popular=1` (tracking `js/traffic.js` + KV yang sudah ada). Popular menjadi urutan bawaan/native tanpa toggle, Console Select dihapus dari Home, dan tidak ada pilihan sorting Terbaru/Terlama; jika data kunjungan belum tersedia, urutan otomatis fallback ke tanggal terbaru.
+- **Search** (`search.html`) kini memiliki filter Console `<select>` dan date picker yang memakai logic tanggal WIB yang sama seperti New Games. Query pencarian, filter konsol, dan filter tanggal dapat dikombinasikan; saat query kosong, filter tetap bisa dipakai (filter-only). Parameter `q`, `console`, dan `date` ikut tersimpan di URL.
+- **New Games** mempertahankan desain dan filter yang sudah ada: `<select>` konsol, urutan **TERBARU / TERLAMA**, date picker, serta shortcut Hari Ini dan Semua Tanggal. Tidak ada Popular sorting di halaman ini.
+- View per game dicatat lewat tracking yang sudah ada: `js/traffic.js` mengirim slug game ke `POST /api/stats`, lalu `GET /api/stats?popular=1` mengembalikan peta `slug -> views`. Counter disimpan di Cloudflare KV (`STATS_KV` atau `RATE_LIMIT_KV`) tanpa mengubah struktur Firestore; data harian collection `traffic` tetap berjalan seperti sebelumnya.
+- Menambahkan `js/catalog-shared.js` sebagai sumber tunggal registry konsol, normalisasi nama, filter konsol/tanggal, serta pengurutan tanggal/popularitas untuk Home, Search, dan New Games. Logic rentang tanggal WIB dari `js/new-games-state.js` dipakai ulang di Search tanpa membuat halaman saling bergantung.
+- Endpoint `/api/stats` kini mengembalikan ringkasan `today`, `yesterday`, dan `month` (30 hari terakhir) untuk dashboard admin, di samping `visits`/`pageviews` yang sudah ada.
+
 ## 2026-12-20
 
 ### Added — Game Drafts (Auto & Manual)

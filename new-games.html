@@ -28,6 +28,7 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script defer src="/js/firebase-app.js"></script>
   <script defer src="/js/firebase-public.js"></script>
+  <script defer src="/js/catalog-shared.js"></script>
   <script defer src="/js/new-games-state.js"></script>
   <script defer src="/js/new-games.js"></script>
 
@@ -50,18 +51,32 @@
   <section class="hero new-games-hero">
     <div class="eyebrow">// katalog diperbarui</div>
     <h1>GAME <span class="accent">TERBARU.</span></h1>
-    <p>Game yang baru ditambahkan ke EmuZone, diurutkan dari yang paling baru. Filter berdasarkan konsol atau tanggal ditambahkan.</p>
+    <p>Game yang baru ditambahkan ke EmuZone. Urutkan dari yang terbaru atau terlama, lalu filter berdasarkan konsol atau tanggal ditambahkan.</p>
     <a class="new-games-back" href="/">← Kembali ke katalog</a>
   </section>
 
-  <section class="new-games-filter" aria-label="Filter game berdasarkan konsol">
-    <div class="new-games-filter-label">FILTER CONSOLE</div>
-    <div id="newGamesChipRow" class="chip-row" role="toolbar" aria-label="Pilih konsol"></div>
+  <section class="new-games-filter" aria-label="Filter game terbaru">
+    <div class="new-games-controls">
+      <div class="new-games-control">
+        <label class="new-games-filter-label" for="newGamesConsole">KONSOL</label>
+        <div class="catalog-select-wrap">
+          <select id="newGamesConsole" class="catalog-select new-games-select" aria-label="Filter berdasarkan konsol"></select>
+        </div>
+      </div>
+      <div class="new-games-control">
+        <label class="new-games-filter-label" for="newGamesSort">URUTKAN</label>
+        <div class="catalog-select-wrap">
+          <select id="newGamesSort" class="catalog-select new-games-select" aria-label="Urutkan berdasarkan tanggal ditambahkan">
+            <option value="newest">TERBARU</option>
+            <option value="oldest">TERLAMA</option>
+          </select>
+        </div>
+      </div>
+    </div>
     <div class="new-games-date-filter">
-      <label class="new-games-filter-label" for="newGamesDate">FILTER TANGGAL</label>
+      <label class="new-games-filter-label" for="newGamesDate">FILTER TANGGAL (OPSIONAL)</label>
       <div class="new-games-date-controls">
         <div class="new-games-date-input">
-          <span id="newGamesDatePlaceholder" aria-hidden="true">Pilih tanggal</span>
           <input id="newGamesDate" type="date" aria-label="Tampilkan game yang ditambahkan pada tanggal tertentu">
         </div>
         <button class="new-games-date-button" id="newGamesToday" type="button">HARI INI</button>

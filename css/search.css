@@ -103,6 +103,59 @@
     outline-offset: 4px;
 }
 
+.search-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 280px) minmax(0, 240px);
+    align-items: start;
+    gap: 12px;
+    width: min(1100px, calc(100% - 32px));
+    margin: 0 auto 19px;
+}
+
+.search-filter-group {
+    min-width: 0;
+}
+
+.search-filter-label {
+    display: block;
+    margin: 0 0 10px 2px;
+    color: var(--ink-dim);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 1.6px;
+}
+
+.search-filters .catalog-select-wrap {
+    width: 100%;
+}
+
+.search-filter-select {
+    width: 100%;
+}
+
+.search-date-input {
+    position: relative;
+}
+
+.search-date-input input[type="date"] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: var(--bg-raised);
+    color: var(--ink);
+    color-scheme: dark;
+    font: 12px "JetBrains Mono", monospace;
+}
+
+.search-date-input input[type="date"]:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+}
+
 .search-info {
     display: flex;
     justify-content: space-between;
@@ -187,5 +240,10 @@
         min-width: 84px;
         padding: 0 12px;
         font-size: 15px;
+    }
+
+    .search-filters {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
     }
 }

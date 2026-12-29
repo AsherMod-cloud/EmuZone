@@ -48,7 +48,7 @@
     <section class="search-heading">
         <div class="eyebrow">// DATABASE SEARCH</div>
         <h1 id="searchTitle">Cari Game</h1>
-        <p>Cari berdasarkan judul game atau ID dokumen.</p>
+        <p>Cari berdasarkan judul game atau ID dokumen, lalu filter berdasarkan konsol dan tanggal ditambahkan.</p>
     </section>
 
     <div class="feedback-tools">
@@ -59,7 +59,6 @@
               name="q"
               placeholder="Cari judul atau ID game..."
               autocomplete="off"
-              required
           >
           <button type="submit">CARI</button>
       </form>
@@ -67,6 +66,21 @@
     + Request Game
       </button>
     </div>
+
+    <section class="search-filters" aria-label="Filter pencarian game">
+      <div class="search-filter-group">
+        <label class="search-filter-label" for="searchConsole">KONSOL</label>
+        <div class="catalog-select-wrap">
+          <select id="searchConsole" class="catalog-select search-filter-select" aria-label="Filter berdasarkan konsol"></select>
+        </div>
+      </div>
+      <div class="search-filter-group">
+        <label class="search-filter-label" for="searchDate">FILTER TANGGAL (OPSIONAL)</label>
+        <div class="search-date-input">
+          <input id="searchDate" type="date" aria-label="Tampilkan game yang ditambahkan pada tanggal tertentu">
+        </div>
+      </div>
+    </section>
 
     <div class="search-info">
         <span id="resultInfo">Masukkan kata pencarian.</span>
@@ -95,6 +109,8 @@
 
 <script defer src="js/firebase-app.js"></script>
 <script defer src="js/firebase-public.js"></script>
+<script defer src="js/catalog-shared.js"></script>
+<script defer src="js/new-games-state.js"></script>
 <script defer src="js/search.js"></script>
 <script defer src="js/feedback.js?v=20261227-turnstile-2"></script>
 

@@ -185,6 +185,56 @@
     outline-offset:2px;
   }
 
+  /* ---- Shared console select ---- */
+  .catalog-select-wrap{
+    position:relative;
+    flex:0 1 260px;
+    min-width:0;
+  }
+  .catalog-select-wrap::after{
+    content:"";
+    position:absolute;
+    top:50%;
+    right:15px;
+    width:7px;
+    height:7px;
+    border-right:2px solid var(--amber);
+    border-bottom:2px solid var(--amber);
+    transform:translateY(-70%) rotate(45deg);
+    pointer-events:none;
+  }
+  .catalog-select{
+    width:100%;
+    min-height:42px;
+    padding:8px 38px 8px 14px;
+    border:1px solid var(--line);
+    border-radius:2px;
+    background:var(--bg-raised);
+    color:var(--ink);
+    color-scheme:dark;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.5px;
+    cursor:pointer;
+    appearance:none;
+    -webkit-appearance:none;
+    transition:border-color .18s ease, color .18s ease, background .18s ease;
+  }
+  .catalog-select:hover{
+    border-color:var(--ink-dim);
+    color:var(--amber);
+  }
+  .catalog-select:focus-visible{
+    outline:2px solid var(--amber);
+    outline-offset:2px;
+    border-color:var(--amber);
+  }
+  .catalog-select option{
+    background:var(--bg-raised);
+    color:var(--ink);
+  }
+
   /* Global: disable long-press callout */
    body {
    -webkit-touch-callout: none;
@@ -202,6 +252,23 @@
   
   /* ---- Grid & cards ---- */
   main{max-width:1100px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;}
+  .home-popular-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin:0 0 16px;
+  }
+  .home-popular-head h2{margin:0;font-size:17px;}
+  .home-popular-head p{
+    margin:0;
+    color:var(--ink-dim);
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    line-height:1.5;
+  }
+  .home-popular-head p:empty{display:none;}
   .grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:18px;align-items:start;}
   .card{background:var(--card);border:1px solid var(--line);border-radius:2px;position:relative;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;}
   .card::after{content:"";position:absolute;top:0;right:0;width:22px;height:22px;background:var(--card-notch);clip-path:polygon(100% 0, 0 0, 100% 100%);}
